@@ -86,6 +86,11 @@
   </content_rating>
 
   <releases>
+    <release version="1.9.0" date="2026-12-12">
+      <description>
+        <p>Modular advanced features with adaptive progressive disclosure, plus HTTP and SOCKS5 proxy support.</p>
+      </description>
+    </release>
     <release version="1.8.0" date="2026-12-12">
       <description>
         <p>Self-hosted storage (WebDAV and S3-compatible API) and Dawn of War IV themed presets.</p>
