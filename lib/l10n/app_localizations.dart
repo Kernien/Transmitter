@@ -1670,6 +1670,72 @@ abstract class AppLocalizations {
   /// **'Adeptus Mechanicus'**
   String get themeAdeptusMechanicus;
 
+  /// No description provided for @advancedFeaturesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced features'**
+  String get advancedFeaturesTitle;
+
+  /// No description provided for @advancedFeaturesSubtitleNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic mode — clean interface'**
+  String get advancedFeaturesSubtitleNone;
+
+  /// No description provided for @advancedFeaturesSubtitleAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All modules enabled'**
+  String get advancedFeaturesSubtitleAll;
+
+  /// No description provided for @advancedFeaturesSubtitleCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enabled: {count} of {total}'**
+  String advancedFeaturesSubtitleCount(int count, int total);
+
+  /// No description provided for @advancedFeaturesDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'By default the interface stays simple. Enable the modules you need — or they will activate automatically when an opened board already uses them.'**
+  String get advancedFeaturesDescription;
+
+  /// No description provided for @featureSubVaultsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sub-boards'**
+  String get featureSubVaultsTitle;
+
+  /// No description provided for @featureSubVaultsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create nested feeds inside a board'**
+  String get featureSubVaultsSubtitle;
+
+  /// No description provided for @featureFoldersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder transfers'**
+  String get featureFoldersTitle;
+
+  /// No description provided for @featureFoldersSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Button to upload entire folders preserving structure'**
+  String get featureFoldersSubtitle;
+
+  /// No description provided for @featureTagsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags & labels'**
+  String get featureTagsTitle;
+
+  /// No description provided for @featureTagsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign tags to boards, posts, files, and folders'**
+  String get featureTagsSubtitle;
+
   /// No description provided for @storageLimitValue.
   ///
   /// In en, this message translates to:

@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../app/app_config.dart';
 import '../../app/app_lock_controller.dart';
+import '../../app/feature_flags_controller.dart';
 import '../../app/l10n.dart';
 import '../../app/vault_session_factory.dart';
 import '../../app/widgets/content_width.dart';
@@ -419,7 +420,11 @@ class _FeedViewState extends State<_FeedView> {
               }
             },
             itemBuilder: (_) => [
-              if (key is VaultKey)
+              if (key is VaultKey &&
+                  context.isSubVaultsVisible(
+                    hasExisting: hasSubVaults,
+                    listen: false,
+                  ))
                 PopupMenuItem(
                   value: 'children',
                   child: ListTile(
@@ -1364,7 +1369,11 @@ class _FilesListViewState extends State<_FilesListView> {
           ],
         ),
       ),
-    if (!isReadOnly)
+    if (!isReadOnly &&
+        context.isTagsVisible(
+          hasExisting: feed.allTags.isNotEmpty || item.post.tags.isNotEmpty,
+          listen: false,
+        ))
       PopupMenuItem(
         value: _FileItemAction.tags,
         child: Row(

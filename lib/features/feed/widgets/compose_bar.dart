@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../app/feature_flags_controller.dart';
 import '../../../app/l10n.dart';
 import '../../vaults/vaults_controller.dart';
 import '../feed_controller.dart';
@@ -101,13 +102,16 @@ class _ComposeBarState extends State<ComposeBar> {
 
     final vaults = context.watch<VaultsController?>();
     final feed = context.watch<FeedController>();
+    final hasFolders = feed.posts.any((p) => p.folder != null);
+    final showFolderButton = context.isFoldersVisible(hasExisting: hasFolders);
+    final showTags = context.isTagsVisible(hasExisting: feed.allTags.isNotEmpty);
     final allKnown = <String>{
       ...vaults?.allTags ?? const <String>[],
       ...feed.allTags,
     };
 
     List<String> suggestions = const [];
-    if (_activeTagPrefix != null) {
+    if (showTags && _activeTagPrefix != null) {
       final query = _activeTagPrefix!.toLowerCase();
       suggestions = allKnown
           .where((t) => t.toLowerCase().startsWith(query))
@@ -158,12 +162,13 @@ class _ComposeBarState extends State<ComposeBar> {
                     onPressed: sending ? null : _attach,
                     icon: const Icon(Icons.attach_file),
                   ),
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    tooltip: context.l10n.attachFolderTooltipOf(maxFileSize),
-                    onPressed: sending ? null : _attachFolder,
-                    icon: const Icon(Icons.create_new_folder_outlined),
-                  ),
+                  if (showFolderButton)
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      tooltip: context.l10n.attachFolderTooltipOf(maxFileSize),
+                      onPressed: sending ? null : _attachFolder,
+                      icon: const Icon(Icons.create_new_folder_outlined),
+                    ),
                   const SizedBox(width: 4),
                   Expanded(
                     child: TextField(

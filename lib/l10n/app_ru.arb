@@ -300,6 +300,23 @@
   "themeOrks": "Орки",
   "themeNecrons": "Некроны",
   "themeAdeptusMechanicus": "Адептус Механикус",
+  "advancedFeaturesTitle": "Дополнительные функции",
+  "advancedFeaturesSubtitleNone": "Базовый режим — чистый интерфейс",
+  "advancedFeaturesSubtitleAll": "Все модули включены",
+  "advancedFeaturesSubtitleCount": "Включено: {count} из {total}",
+  "@advancedFeaturesSubtitleCount": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "advancedFeaturesDescription": "По умолчанию интерфейс остаётся простым. Включите нужные модули — или они активируются сами, если уже используются на открытой доске.",
+  "featureSubVaultsTitle": "Вложенные поддоски",
+  "featureSubVaultsSubtitle": "Создание отдельных лент внутри основной доски",
+  "featureFoldersTitle": "Отправка папок",
+  "featureFoldersSubtitle": "Кнопка загрузки целых папок с сохранением структуры",
+  "featureTagsTitle": "Теги и метки",
+  "featureTagsSubtitle": "Назначение тегов доскам, записям, файлам и папкам",
   "storageLimitValue": "Лимит: {size}",
   "storageTitle": "Место на устройстве",
   "storageIntro": "Открытые файлы хранятся на устройстве (зашифрованными), чтобы открываться сразу и без интернета. Когда место заканчивается, первыми удаляются давно не открытые. Сами записи остаются всегда.",

@@ -331,6 +331,23 @@
   "themeOrks": "Orks",
   "themeNecrons": "Necrons",
   "themeAdeptusMechanicus": "Adeptus Mechanicus",
+  "advancedFeaturesTitle": "Advanced features",
+  "advancedFeaturesSubtitleNone": "Basic mode — clean interface",
+  "advancedFeaturesSubtitleAll": "All modules enabled",
+  "advancedFeaturesSubtitleCount": "Enabled: {count} of {total}",
+  "@advancedFeaturesSubtitleCount": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "advancedFeaturesDescription": "By default the interface stays simple. Enable the modules you need — or they will activate automatically when an opened board already uses them.",
+  "featureSubVaultsTitle": "Sub-boards",
+  "featureSubVaultsSubtitle": "Create nested feeds inside a board",
+  "featureFoldersTitle": "Folder transfers",
+  "featureFoldersSubtitle": "Button to upload entire folders preserving structure",
+  "featureTagsTitle": "Tags & labels",
+  "featureTagsSubtitle": "Assign tags to boards, posts, files, and folders",
   "storageLimitValue": "Limit: {size}",
   "@storageLimitValue": { "placeholders": { "size": { "type": "String" } } },
   "storageTitle": "Storage on this device",

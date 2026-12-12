@@ -912,6 +912,44 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeAdeptusMechanicus => 'Adeptus Mechanicus';
 
   @override
+  String get advancedFeaturesTitle => 'Advanced features';
+
+  @override
+  String get advancedFeaturesSubtitleNone => 'Basic mode — clean interface';
+
+  @override
+  String get advancedFeaturesSubtitleAll => 'All modules enabled';
+
+  @override
+  String advancedFeaturesSubtitleCount(int count, int total) {
+    return 'Enabled: $count of $total';
+  }
+
+  @override
+  String get advancedFeaturesDescription =>
+      'By default the interface stays simple. Enable the modules you need — or they will activate automatically when an opened board already uses them.';
+
+  @override
+  String get featureSubVaultsTitle => 'Sub-boards';
+
+  @override
+  String get featureSubVaultsSubtitle => 'Create nested feeds inside a board';
+
+  @override
+  String get featureFoldersTitle => 'Folder transfers';
+
+  @override
+  String get featureFoldersSubtitle =>
+      'Button to upload entire folders preserving structure';
+
+  @override
+  String get featureTagsTitle => 'Tags & labels';
+
+  @override
+  String get featureTagsSubtitle =>
+      'Assign tags to boards, posts, files, and folders';
+
+  @override
   String storageLimitValue(String size) {
     return 'Limit: $size';
   }

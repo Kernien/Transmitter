@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../app/cache_settings.dart';
 import '../../app/app_lock_controller.dart';
+import '../../app/feature_flags_controller.dart';
 import '../../app/l10n.dart';
 import '../../app/language_controller.dart';
 import '../../app/theme_controller.dart';
@@ -12,6 +13,7 @@ import '../cloud_connect/clouds_screen.dart';
 import '../device/device_name_dialog.dart';
 import '../app_lock/app_lock_settings_screen.dart';
 import 'about_dialog.dart';
+import 'features_dialog.dart';
 import 'language_dialog.dart';
 import 'storage_dialog.dart';
 import 'theme_dialog.dart';
@@ -35,6 +37,12 @@ class _SettingsSheet extends StatelessWidget {
     final cache = context.watch<CacheSettings>();
     final device = context.watch<DeviceIdentity>();
     final appLock = context.watch<AppLockController>();
+    FeatureFlagsController? featureFlags;
+    try {
+      featureFlags = context.watch<FeatureFlagsController?>();
+    } on ProviderNotFoundException {
+      featureFlags = null;
+    }
     return SafeArea(
       child: SingleChildScrollView(
         child: Column(
@@ -75,6 +83,13 @@ class _SettingsSheet extends StatelessWidget {
               subtitle: Text(themeName(l, theme)),
               onTap: () => showThemeDialog(context),
             ),
+            if (featureFlags != null)
+              ListTile(
+                leading: const Icon(Icons.tune_outlined),
+                title: Text(l.advancedFeaturesTitle),
+                subtitle: Text(featuresSummary(l, featureFlags)),
+                onTap: () => showFeaturesDialog(context),
+              ),
             ListTile(
               leading: const Icon(Icons.translate),
               title: Text(l.language),

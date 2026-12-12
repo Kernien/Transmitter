@@ -17,6 +17,7 @@ import '../l10n/app_localizations.dart';
 import 'cache_settings.dart';
 import '../core/p2p/p2p_sync_engine.dart';
 import 'app_lock_controller.dart';
+import 'feature_flags_controller.dart';
 import 'language_controller.dart';
 import 'theme_controller.dart';
 import 'vault_session_factory.dart';
@@ -31,6 +32,7 @@ class TransmitterApp extends StatelessWidget {
     required this.language,
     required this.cacheSettings,
     required this.theme,
+    this.featureFlags,
     required this.sessions,
     required this.files,
     this.media = const NoMediaPicker(),
@@ -48,6 +50,7 @@ class TransmitterApp extends StatelessWidget {
   final LanguageController language;
   final CacheSettings cacheSettings;
   final ThemeController theme;
+  final FeatureFlagsController? featureFlags;
   final VaultSessionFactory sessions;
   final FileTransferService files;
   final MediaPicker media;
@@ -66,6 +69,9 @@ class TransmitterApp extends StatelessWidget {
         ChangeNotifierProvider.value(value: language),
         ChangeNotifierProvider.value(value: cacheSettings),
         ChangeNotifierProvider.value(value: theme),
+        ChangeNotifierProvider<FeatureFlagsController?>.value(
+          value: featureFlags,
+        ),
         ChangeNotifierProvider.value(value: appLock),
         ChangeNotifierProvider<P2pSyncEngine?>.value(value: p2pSyncEngine),
         Provider.value(value: sessions),

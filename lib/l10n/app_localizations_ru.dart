@@ -916,6 +916,45 @@ class AppLocalizationsRu extends AppLocalizations {
   String get themeAdeptusMechanicus => 'Адептус Механикус';
 
   @override
+  String get advancedFeaturesTitle => 'Дополнительные функции';
+
+  @override
+  String get advancedFeaturesSubtitleNone => 'Базовый режим — чистый интерфейс';
+
+  @override
+  String get advancedFeaturesSubtitleAll => 'Все модули включены';
+
+  @override
+  String advancedFeaturesSubtitleCount(int count, int total) {
+    return 'Включено: $count из $total';
+  }
+
+  @override
+  String get advancedFeaturesDescription =>
+      'По умолчанию интерфейс остаётся простым. Включите нужные модули — или они активируются сами, если уже используются на открытой доске.';
+
+  @override
+  String get featureSubVaultsTitle => 'Вложенные поддоски';
+
+  @override
+  String get featureSubVaultsSubtitle =>
+      'Создание отдельных лент внутри основной доски';
+
+  @override
+  String get featureFoldersTitle => 'Отправка папок';
+
+  @override
+  String get featureFoldersSubtitle =>
+      'Кнопка загрузки целых папок с сохранением структуры';
+
+  @override
+  String get featureTagsTitle => 'Теги и метки';
+
+  @override
+  String get featureTagsSubtitle =>
+      'Назначение тегов доскам, записям, файлам и папкам';
+
+  @override
   String storageLimitValue(String size) {
     return 'Лимит: $size';
   }

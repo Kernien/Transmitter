@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../app/app_lock_controller.dart';
+import '../../app/feature_flags_controller.dart';
 import '../../app/l10n.dart';
 import '../../app/widgets/content_width.dart';
 import '../../app/widgets/context_menu_region.dart';
@@ -705,10 +706,14 @@ class _VaultTile extends StatelessWidget {
         value: _VaultAction.icon,
         child: Text(l.vaultIconAction),
       ),
-      PopupMenuItem(
-        value: _VaultAction.tags,
-        child: Text(l.vaultTagsAction),
-      ),
+      if (context.isTagsVisible(
+        hasExisting: vault.tags.isNotEmpty,
+        listen: false,
+      ))
+        PopupMenuItem(
+          value: _VaultAction.tags,
+          child: Text(l.vaultTagsAction),
+        ),
       PopupMenuItem(
         value: _VaultAction.fileSize,
         child: Text(l.fileSizeAction),

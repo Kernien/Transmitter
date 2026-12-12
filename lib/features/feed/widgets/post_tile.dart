@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../app/feature_flags_controller.dart';
 import '../../../app/l10n.dart';
 import '../../../domain/post.dart';
 import '../../vaults/manage_tags_dialog.dart';
@@ -47,6 +48,10 @@ class PostTile extends StatelessWidget {
         canShare: feed.canShare,
         canOpen: feed.canOpenExternally,
         readOnly: feed.isReadOnly,
+        showTags: context.isTagsVisible(
+          hasExisting: feed.allTags.isNotEmpty || post.tags.isNotEmpty,
+          listen: false,
+        ),
       ))
         PopupMenuItem(
           value: action,
@@ -64,11 +69,12 @@ class PostTile extends StatelessWidget {
     required bool canShare,
     required bool canOpen,
     required bool readOnly,
+    required bool showTags,
   }) => [
     _PostAction.select,
     if (!readOnly) _PostAction.pin,
     if (!readOnly) _PostAction.note,
-    if (!readOnly) _PostAction.tags,
+    if (!readOnly && showTags) _PostAction.tags,
     if (canShare) _PostAction.share,
     if (post.attachment != null) ...[
       _PostAction.save,

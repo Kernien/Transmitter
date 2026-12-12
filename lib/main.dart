@@ -9,6 +9,7 @@ import 'package:local_auth/local_auth.dart';
 import 'app/app.dart';
 import 'app/app_config.dart';
 import 'app/app_lock_controller.dart';
+import 'app/feature_flags_controller.dart';
 import 'app/cache_settings.dart';
 import 'app/language_controller.dart';
 import 'app/theme_controller.dart';
@@ -87,6 +88,9 @@ Future<void> main() async {
   // Оформление (как в системе или пресет) — как язык, на устройстве.
   final theme = ThemeController(secureStore);
   await theme.load();
+  // Продвинутые модули интерфейса (поддоски, папки, теги).
+  final featureFlags = FeatureFlagsController(secureStore);
+  await featureFlags.load();
   AuthPageTexts authTexts() {
     final l = language.current;
     return AuthPageTexts(
@@ -194,6 +198,7 @@ Future<void> main() async {
       language: language,
       cacheSettings: cacheSettings,
       theme: theme,
+      featureFlags: featureFlags,
       p2pSyncEngine: p2pSyncEngine,
       files: FilePickerTransferService(
         saveDialogTitle: () => language.current.actionSaveFile,
