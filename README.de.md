@@ -102,6 +102,8 @@ Computer und Browser.
   kopieren und herunterladen, aber nicht ändern. Leser brauchen kein
   Cloud-Konto.
 - **PIN-Code und Fingerabdruck.** Schütze die App mit einer 4-stelligen PIN (und Fingerabdruck unter Android): wird beim Start und nach 5 Minuten im Hintergrund abgefragt.
+- **Aufgeräumte Oberfläche & modulare Funktionen.** Unter-Boards, Ordner-Übertragung und Tags lassen sich unter ⚙ „Settings“ → „Advanced features“ ein- und ausblenden; auf importierten Boards aktivieren sie sich bei Bedarf automatisch.
+- **HTTP- / SOCKS5-Proxy** (Android, Windows, Linux): direkt unter ⚙ „Settings“ konfigurierbar (mit optionaler Anmeldung), wirkt sofort ohne Neustart.
 - **Keine Registrierung.** Keine Transmitter-Konten: Geräte werden über einen
   Schlüssel verbunden — per QR-Code oder als Zeichenfolge.
 

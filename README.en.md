@@ -92,6 +92,8 @@ On any board, open **⋮ → Sub-boards** to create a separate feed inside it. A
   a reader key, items can be viewed, copied and downloaded, but not changed.
   Readers don't need a cloud account.
 - **PIN and fingerprint lock.** Protect the app with a 4-digit PIN (and fingerprint on Android): asked on launch and after 5 minutes in the background.
+- **Clean interface & modular features.** Toggle sub-boards, folder transfers, and tags in ⚙ *Settings* → *Advanced features*; when an imported board already uses them, they activate automatically.
+- **HTTP / SOCKS5 proxy** (Android, Windows, Linux): configurable in ⚙ *Settings* with optional authentication and applied immediately without restarting.
 - **No sign-up.** No Transmitter accounts: devices are linked with a key — a
   QR code or a text string.
 

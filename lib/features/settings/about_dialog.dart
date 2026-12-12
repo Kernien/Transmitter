@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/l10n.dart';
@@ -10,13 +12,22 @@ import '../../core/update/app_update_service.dart';
 Future<void> showAboutAppDialog(
   BuildContext context, {
   AppUpdateService? updateService,
-}) =>
-    showDialog<void>(
-      context: context,
-      builder: (_) => _AboutAppDialog(
-        service: updateService ?? AppUpdateService(),
-      ),
-    );
+}) {
+  http.Client? client;
+  if (updateService == null) {
+    try {
+      client = Provider.of<http.Client?>(context, listen: false);
+    } on ProviderNotFoundException {
+      client = null;
+    }
+  }
+  return showDialog<void>(
+    context: context,
+    builder: (_) => _AboutAppDialog(
+      service: updateService ?? AppUpdateService(client: client),
+    ),
+  );
+}
 
 class _AboutAppDialog extends StatefulWidget {
   const _AboutAppDialog({required this.service});

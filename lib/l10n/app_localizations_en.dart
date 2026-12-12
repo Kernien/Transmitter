@@ -950,6 +950,37 @@ class AppLocalizationsEn extends AppLocalizations {
       'Assign tags to boards, posts, files, and folders';
 
   @override
+  String get proxyTitle => 'Proxy server';
+
+  @override
+  String get proxyDisabled => 'Disabled';
+
+  @override
+  String get proxyNone => 'Off';
+
+  @override
+  String get proxyHostLabel => 'Host (IP or domain)';
+
+  @override
+  String get proxyPortLabel => 'Port';
+
+  @override
+  String get proxyUsernameLabel => 'Username (optional)';
+
+  @override
+  String get proxyPasswordLabel => 'Password (optional)';
+
+  @override
+  String get proxyInvalidHost => 'Enter the proxy server address';
+
+  @override
+  String get proxyInvalidPort => 'Port must be a number from 1 to 65535';
+
+  @override
+  String get proxyHint =>
+      'Applied immediately to all cloud connections and update checks.';
+
+  @override
   String storageLimitValue(String size) {
     return 'Limit: $size';
   }

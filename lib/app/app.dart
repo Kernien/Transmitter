@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 
 import '../features/app_lock/app_lock_gate.dart';
@@ -18,6 +19,7 @@ import 'cache_settings.dart';
 import '../core/p2p/p2p_sync_engine.dart';
 import 'app_lock_controller.dart';
 import 'feature_flags_controller.dart';
+import 'proxy_controller.dart';
 import 'language_controller.dart';
 import 'theme_controller.dart';
 import 'vault_session_factory.dart';
@@ -33,6 +35,8 @@ class TransmitterApp extends StatelessWidget {
     required this.cacheSettings,
     required this.theme,
     this.featureFlags,
+    this.proxy,
+    this.httpClient,
     required this.sessions,
     required this.files,
     this.media = const NoMediaPicker(),
@@ -51,6 +55,8 @@ class TransmitterApp extends StatelessWidget {
   final CacheSettings cacheSettings;
   final ThemeController theme;
   final FeatureFlagsController? featureFlags;
+  final ProxyController? proxy;
+  final http.Client? httpClient;
   final VaultSessionFactory sessions;
   final FileTransferService files;
   final MediaPicker media;
@@ -72,6 +78,8 @@ class TransmitterApp extends StatelessWidget {
         ChangeNotifierProvider<FeatureFlagsController?>.value(
           value: featureFlags,
         ),
+        ChangeNotifierProvider<ProxyController?>.value(value: proxy),
+        Provider<http.Client?>.value(value: httpClient),
         ChangeNotifierProvider.value(value: appLock),
         ChangeNotifierProvider<P2pSyncEngine?>.value(value: p2pSyncEngine),
         Provider.value(value: sessions),

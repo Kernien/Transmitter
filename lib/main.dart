@@ -3,13 +3,14 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
-import 'package:http/http.dart' as http;
+
 import 'package:local_auth/local_auth.dart';
 
 import 'app/app.dart';
 import 'app/app_config.dart';
 import 'app/app_lock_controller.dart';
 import 'app/feature_flags_controller.dart';
+import 'app/proxy_controller.dart';
 import 'app/cache_settings.dart';
 import 'app/language_controller.dart';
 import 'app/theme_controller.dart';
@@ -24,6 +25,7 @@ import 'core/files/android_gallery_picker.dart';
 import 'core/files/file_picker_transfer_service.dart';
 import 'core/files/media_picker.dart';
 import 'core/files/platform_external_opener.dart';
+import 'core/network/proxy_http_client.dart';
 import 'core/persistence/platform_blob_cache.dart';
 import 'core/persistence/platform_key_value_store.dart';
 import 'core/share/android_incoming_share_source.dart';
@@ -68,7 +70,12 @@ Future<void> main() async {
   final secureStore = createPlatformKeyValueStore(
     appId: 'app.transmitter.transmitter',
   );
-  final httpClient = http.Client();
+  final httpClient = ProxyHttpClient();
+  final proxy = ProxyController(
+    secureStore,
+    onChanged: httpClient.updateConfig,
+  );
+  await proxy.load();
   final appLock = AppLockController(
     secureStore,
     biometrics: isAndroid
@@ -199,6 +206,8 @@ Future<void> main() async {
       cacheSettings: cacheSettings,
       theme: theme,
       featureFlags: featureFlags,
+      proxy: proxy,
+      httpClient: httpClient,
       p2pSyncEngine: p2pSyncEngine,
       files: FilePickerTransferService(
         saveDialogTitle: () => language.current.actionSaveFile,

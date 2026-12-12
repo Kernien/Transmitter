@@ -1736,6 +1736,66 @@ abstract class AppLocalizations {
   /// **'Assign tags to boards, posts, files, and folders'**
   String get featureTagsSubtitle;
 
+  /// No description provided for @proxyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Proxy server'**
+  String get proxyTitle;
+
+  /// No description provided for @proxyDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled'**
+  String get proxyDisabled;
+
+  /// No description provided for @proxyNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get proxyNone;
+
+  /// No description provided for @proxyHostLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Host (IP or domain)'**
+  String get proxyHostLabel;
+
+  /// No description provided for @proxyPortLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Port'**
+  String get proxyPortLabel;
+
+  /// No description provided for @proxyUsernameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Username (optional)'**
+  String get proxyUsernameLabel;
+
+  /// No description provided for @proxyPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Password (optional)'**
+  String get proxyPasswordLabel;
+
+  /// No description provided for @proxyInvalidHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the proxy server address'**
+  String get proxyInvalidHost;
+
+  /// No description provided for @proxyInvalidPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Port must be a number from 1 to 65535'**
+  String get proxyInvalidPort;
+
+  /// No description provided for @proxyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Applied immediately to all cloud connections and update checks.'**
+  String get proxyHint;
+
   /// No description provided for @storageLimitValue.
   ///
   /// In en, this message translates to:

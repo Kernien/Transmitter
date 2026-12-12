@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../app/cache_settings.dart';
 import '../../app/app_lock_controller.dart';
 import '../../app/feature_flags_controller.dart';
+import '../../app/proxy_controller.dart';
 import '../../app/l10n.dart';
 import '../../app/language_controller.dart';
 import '../../app/theme_controller.dart';
@@ -15,6 +16,7 @@ import '../app_lock/app_lock_settings_screen.dart';
 import 'about_dialog.dart';
 import 'features_dialog.dart';
 import 'language_dialog.dart';
+import 'proxy_dialog.dart';
 import 'storage_dialog.dart';
 import 'theme_dialog.dart';
 
@@ -43,6 +45,12 @@ class _SettingsSheet extends StatelessWidget {
     } on ProviderNotFoundException {
       featureFlags = null;
     }
+    ProxyController? proxy;
+    try {
+      proxy = context.watch<ProxyController?>();
+    } on ProviderNotFoundException {
+      proxy = null;
+    }
     return SafeArea(
       child: SingleChildScrollView(
         child: Column(
@@ -67,6 +75,13 @@ class _SettingsSheet extends StatelessWidget {
                 context,
               ).push(MaterialPageRoute(builder: (_) => const CloudsScreen())),
             ),
+            if (proxy != null && proxy.isAvailable)
+              ListTile(
+                leading: const Icon(Icons.vpn_key_outlined),
+                title: Text(l.proxyTitle),
+                subtitle: Text(proxySummary(l, proxy.config)),
+                onTap: () => showProxyDialog(context),
+              ),
             ListTile(
               leading: const Icon(Icons.lock_outline),
               title: Text(l.appLockTitle),

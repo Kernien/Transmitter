@@ -955,6 +955,37 @@ class AppLocalizationsRu extends AppLocalizations {
       'Назначение тегов доскам, записям, файлам и папкам';
 
   @override
+  String get proxyTitle => 'Прокси-сервер';
+
+  @override
+  String get proxyDisabled => 'Не используется';
+
+  @override
+  String get proxyNone => 'Выкл';
+
+  @override
+  String get proxyHostLabel => 'Хост (IP или домен)';
+
+  @override
+  String get proxyPortLabel => 'Порт';
+
+  @override
+  String get proxyUsernameLabel => 'Логин (необязательно)';
+
+  @override
+  String get proxyPasswordLabel => 'Пароль (необязательно)';
+
+  @override
+  String get proxyInvalidHost => 'Укажите адрес прокси-сервера';
+
+  @override
+  String get proxyInvalidPort => 'Порт должен быть числом от 1 до 65535';
+
+  @override
+  String get proxyHint =>
+      'Применяется сразу ко всем подключениям к облакам и проверке обновлений.';
+
+  @override
   String storageLimitValue(String size) {
     return 'Лимит: $size';
   }
