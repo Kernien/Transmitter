@@ -897,6 +897,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeViceCity => 'Vice City';
 
   @override
+  String get themeDawnOfWar4 => 'Dawn of War IV';
+
+  @override
+  String get themeSpaceMarines => 'Space Marines';
+
+  @override
+  String get themeOrks => 'Orks';
+
+  @override
+  String get themeNecrons => 'Necrons';
+
+  @override
+  String get themeAdeptusMechanicus => 'Adeptus Mechanicus';
+
+  @override
   String storageLimitValue(String size) {
     return 'Limit: $size';
   }

@@ -30,7 +30,14 @@ enum AppTheme {
   everforest(Color(0xFFA7C080), Brightness.dark, _everforest),
 
   /// Неоновый стиль Vice City в честь GTA VI: закатный розовый, бирюза и сумеречное небо.
-  viceCity(Color(0xFFFF5C8D), Brightness.dark, _viceCity);
+  viceCity(Color(0xFFFF5C8D), Brightness.dark, _viceCity),
+
+  // Тематические пресеты в честь выхода Warhammer 40,000: Dawn of War IV.
+  dawnOfWar4(Color(0xFFE2B44B), Brightness.dark, _dawnOfWar4),
+  spaceMarines(Color(0xFFE05263), Brightness.dark, _spaceMarines),
+  orks(Color(0xFF7EC850), Brightness.dark, _orks),
+  necrons(Color(0xFF39E682), Brightness.dark, _necrons),
+  adeptusMechanicus(Color(0xFFEA5B44), Brightness.dark, _adeptusMechanicus);
 
   const AppTheme(this.seed, this.brightness, [this.palette]);
 
@@ -330,6 +337,86 @@ const _viceCity = ThemePalette(
   comment: Color(0xFF70568C),
   secondary: Color(0xFF00F0FF),
   error: Color(0xFFFF4D6D),
+);
+
+// Общая тема Dawn of War IV: гримдарк-сталь, имперское золото и тлеющий багрянец.
+const _dawnOfWar4 = ThemePalette(
+  backgrounds: [
+    Color(0xFF0E0F12),
+    Color(0xFF15161B),
+    Color(0xFF1B1D23),
+    Color(0xFF252830),
+    Color(0xFF323641),
+  ],
+  text: Color(0xFFF2ECE1),
+  dimText: Color(0xFFB8B0A2),
+  comment: Color(0xFF6B6E78),
+  secondary: Color(0xFFE05A4F),
+  error: Color(0xFFFF5E57),
+);
+
+// Космодесант (Кровавые Вороны): тёмно-винный обсидиан, багровая броня и пергамент.
+const _spaceMarines = ThemePalette(
+  backgrounds: [
+    Color(0xFF130B0D),
+    Color(0xFF1B1013),
+    Color(0xFF231519),
+    Color(0xFF2F1D22),
+    Color(0xFF3E272D),
+  ],
+  text: Color(0xFFF5EDE3),
+  dimText: Color(0xFFCBBBA8),
+  comment: Color(0xFF7D5D63),
+  secondary: Color(0xFFE6D3A3),
+  error: Color(0xFFFF7A6B),
+);
+
+// Орки: тёмный ржавый металлолом, орочий зелёный и жёлто-оранжевый скрап.
+const _orks = ThemePalette(
+  backgrounds: [
+    Color(0xFF11140E),
+    Color(0xFF171C13),
+    Color(0xFF1E2419),
+    Color(0xFF293122),
+    Color(0xFF36402D),
+  ],
+  text: Color(0xFFEDF0E4),
+  dimText: Color(0xFFB5BDA6),
+  comment: Color(0xFF6A755B),
+  secondary: Color(0xFFF2A93B),
+  error: Color(0xFFFF6B57),
+);
+
+// Некроны: чёрно-зелёный некродермис, изумрудный гаусс и холодная бирюза.
+const _necrons = ThemePalette(
+  backgrounds: [
+    Color(0xFF070D0B),
+    Color(0xFF0D1613),
+    Color(0xFF121E1A),
+    Color(0xFF1B2B26),
+    Color(0xFF253B34),
+  ],
+  text: Color(0xFFE4F5EE),
+  dimText: Color(0xFF9AB8AC),
+  comment: Color(0xFF4F7366),
+  secondary: Color(0xFF4CE0D2),
+  error: Color(0xFFFF6B7A),
+);
+
+// Адептус Механикус: копоть и бронза кузницы Марса, марсианский алый и голубая оптика.
+const _adeptusMechanicus = ThemePalette(
+  backgrounds: [
+    Color(0xFF140F0D),
+    Color(0xFF1B1411),
+    Color(0xFF221A16),
+    Color(0xFF2E231D),
+    Color(0xFF3D2E26),
+  ],
+  text: Color(0xFFF2EAE4),
+  dimText: Color(0xFFC4B3A7),
+  comment: Color(0xFF7A665A),
+  secondary: Color(0xFF5CC8FF),
+  error: Color(0xFFFF7868),
 );
 
 /// Выбор оформления. Хранится только на этом устройстве, как язык.

@@ -1640,6 +1640,36 @@ abstract class AppLocalizations {
   /// **'Vice City'**
   String get themeViceCity;
 
+  /// No description provided for @themeDawnOfWar4.
+  ///
+  /// In en, this message translates to:
+  /// **'Dawn of War IV'**
+  String get themeDawnOfWar4;
+
+  /// No description provided for @themeSpaceMarines.
+  ///
+  /// In en, this message translates to:
+  /// **'Space Marines'**
+  String get themeSpaceMarines;
+
+  /// No description provided for @themeOrks.
+  ///
+  /// In en, this message translates to:
+  /// **'Orks'**
+  String get themeOrks;
+
+  /// No description provided for @themeNecrons.
+  ///
+  /// In en, this message translates to:
+  /// **'Necrons'**
+  String get themeNecrons;
+
+  /// No description provided for @themeAdeptusMechanicus.
+  ///
+  /// In en, this message translates to:
+  /// **'Adeptus Mechanicus'**
+  String get themeAdeptusMechanicus;
+
   /// No description provided for @storageLimitValue.
   ///
   /// In en, this message translates to:

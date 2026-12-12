@@ -73,7 +73,7 @@ Transmitter появился, потому что автору надоело к
   бережёт батарею на OLED-экранах. Есть и популярные тёмные темы
   редакторов кода: Dracula, Nord, One Dark, Solarized Dark, Gruvbox,
   Catppuccin Mocha, Tokyo Night, Monokai, GitHub Dark, Rosé Pine,
-  Ayu Mirage, Everforest, Vice City.
+  Ayu Mirage, Everforest, Vice City, а также тематические пресеты Dawn of War IV (Dawn of War IV, Космодесант, Орки, Некроны, Адептус Механикус).
 - **Фото прямо в ленте.** Превью у записей с картинками и просмотр на весь
   экран с увеличением. Большие фото (больше 10 МБ) загружаются по кнопке.
 - **Документы прямо в приложении.** Текстовые файлы (`.txt`, `.csv`, `.json`,

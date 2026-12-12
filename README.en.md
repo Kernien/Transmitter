@@ -72,7 +72,7 @@ On any board, open **⋮ → Sub-boards** to create a separate feed inside it. A
   preset: *Ocean*, *Forest*, *Sunset*, *Night (black)* — the black background
   saves battery on OLED screens. Popular dark code-editor themes too: Dracula,
   Nord, One Dark, Solarized Dark, Gruvbox, Catppuccin Mocha, Tokyo Night,
-  Monokai, GitHub Dark, Rosé Pine, Ayu Mirage, Everforest, Vice City.
+  Monokai, GitHub Dark, Rosé Pine, Ayu Mirage, Everforest, Vice City, plus Dawn of War IV themed presets (Dawn of War IV, Space Marines, Orks, Necrons, Adeptus Mechanicus).
 - **Photos right in the feed.** Previews for items with pictures and a
   full-screen viewer with zoom. Large photos (over 10 MB) load on request.
 - **Documents right in the app.** Text files (`.txt`, `.csv`, `.json`, `.log`,

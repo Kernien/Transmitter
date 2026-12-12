@@ -26,6 +26,11 @@ String themeName(AppLocalizations l, AppTheme theme) => switch (theme) {
   AppTheme.ayuMirage => l.themeAyuMirage,
   AppTheme.everforest => l.themeEverforest,
   AppTheme.viceCity => l.themeViceCity,
+  AppTheme.dawnOfWar4 => l.themeDawnOfWar4,
+  AppTheme.spaceMarines => l.themeSpaceMarines,
+  AppTheme.orks => l.themeOrks,
+  AppTheme.necrons => l.themeNecrons,
+  AppTheme.adeptusMechanicus => l.themeAdeptusMechanicus,
 };
 
 /// Выбор оформления: как в системе или один из пресетов (с образцом цвета).

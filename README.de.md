@@ -78,7 +78,7 @@ Computer und Browser.
   schwarze Hintergrund schont den Akku bei OLED-Bildschirmen. Dazu beliebte
   dunkle Editor-Designs: Dracula, Nord, One Dark, Solarized Dark, Gruvbox,
   Catppuccin Mocha, Tokyo Night, Monokai, GitHub Dark, Rosé Pine,
-  Ayu Mirage, Everforest, Vice City.
+  Ayu Mirage, Everforest, Vice City sowie Themen-Presets zu Dawn of War IV (Dawn of War IV, Space Marines, Orks, Necrons, Adeptus Mechanicus).
 - **Fotos direkt im Verlauf.** Vorschauen bei Einträgen mit Bildern und eine
   Vollbildansicht mit Zoom. Große Fotos (über 10 MB) werden auf Knopfdruck
   geladen.

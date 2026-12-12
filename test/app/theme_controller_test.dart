@@ -79,7 +79,7 @@ void main() {
       for (final t in AppTheme.values)
         if (t.palette != null) t,
     ];
-    expect(palettes, hasLength(13));
+    expect(palettes, hasLength(18));
     for (final t in palettes) {
       expect(t.brightness, Brightness.dark, reason: t.name);
       final scheme = t.data(Brightness.light).colorScheme;
@@ -90,12 +90,33 @@ void main() {
     // Фоны у всех тем разные.
     expect({
       for (final t in palettes) t.data(Brightness.dark).colorScheme.surface,
-    }, hasLength(13));
+    }, hasLength(18));
 
     final viceCity = AppTheme.viceCity.data(Brightness.light).colorScheme;
     expect(viceCity.primary, const Color(0xFFFF5C8D));
     expect(viceCity.secondary, const Color(0xFF00F0FF));
     expect(viceCity.surface, const Color(0xFF1D1739));
+
+    expect(
+      AppTheme.dawnOfWar4.data(Brightness.light).colorScheme.primary,
+      const Color(0xFFE2B44B),
+    );
+    expect(
+      AppTheme.spaceMarines.data(Brightness.light).colorScheme.primary,
+      const Color(0xFFE05263),
+    );
+    expect(
+      AppTheme.orks.data(Brightness.light).colorScheme.primary,
+      const Color(0xFF7EC850),
+    );
+    expect(
+      AppTheme.necrons.data(Brightness.light).colorScheme.primary,
+      const Color(0xFF39E682),
+    );
+    expect(
+      AppTheme.adeptusMechanicus.data(Brightness.light).colorScheme.primary,
+      const Color(0xFFEA5B44),
+    );
   });
 
   testWidgets('«Настройки» → «Оформление» → пресет', (tester) async {
