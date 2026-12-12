@@ -359,6 +359,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emailLabel => 'Email';
 
   @override
+  String serverSignInExplanation(String provider) {
+    return 'Connect your own $provider server (Nextcloud, ownCloud, NAS, etc.): enter the address, username and password (for Nextcloud, an app password is better). Sign-in details are stored only on this device, and the app works only with the Transmitter folder on the server. Everything is encrypted before it\'s sent.';
+  }
+
+  @override
+  String get serverUrlLabel => 'Server address';
+
+  @override
+  String get serverUrlHint =>
+      'https://cloud.example.com/remote.php/dav/files/username';
+
+  @override
+  String get usernameLabel => 'Username';
+
+  @override
   String get passwordLabel => 'Password';
 
   @override

@@ -174,6 +174,28 @@ class CloudConnectionService extends ChangeNotifier {
     );
   }
 
+  /// Вход на свой сервер (см. [ServerCloudAdapter]).
+  Future<CloudAccount> connectToServer(
+    CloudProviderId id, {
+    required String serverUrl,
+    required String username,
+    required String password,
+    String? customLabel,
+  }) {
+    final adapter = _registry.adapterFor(id) as ServerCloudAdapter;
+    return _finishConnect(
+      id,
+      adapter,
+      adapter.signInToServer(
+        serverUrl: serverUrl,
+        username: username,
+        password: password,
+      ),
+      email: adapter.accountLabel(serverUrl: serverUrl, username: username),
+      customLabel: customLabel,
+    );
+  }
+
   Future<CloudAccount> _finishConnect(
     CloudProviderId id,
     CloudProviderAdapter adapter,

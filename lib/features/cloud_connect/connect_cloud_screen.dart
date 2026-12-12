@@ -27,7 +27,8 @@ class _ConnectCloudScreenState extends State<ConnectCloudScreen> {
   /// Номер попытки: результат отменённой попытки игнорируется.
   int _attempt = 0;
 
-  // Вход по паролю (MEGA).
+  // Вход по паролю (MEGA) или на свой сервер (WebDAV).
+  final _serverUrl = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _code = TextEditingController();
@@ -36,6 +37,7 @@ class _ConnectCloudScreenState extends State<ConnectCloudScreen> {
 
   @override
   void dispose() {
+    _serverUrl.dispose();
     _email.dispose();
     _password.dispose();
     _code.dispose();
@@ -51,6 +53,7 @@ class _ConnectCloudScreenState extends State<ConnectCloudScreen> {
     );
     final title = widget.provider.title;
     final withPassword = adapter is PasswordCloudAdapter;
+    final withServer = adapter is ServerCloudAdapter;
 
     return CenteredPageFrame(
       maxWidth: 600,
@@ -60,7 +63,9 @@ class _ConnectCloudScreenState extends State<ConnectCloudScreen> {
           padding: const EdgeInsets.all(24),
           children: [
             Text(
-              withPassword
+              withServer
+                  ? l.serverSignInExplanation(title)
+                  : withPassword
                   ? l.passwordSignInExplanation(title)
                   : l.connectExplanation(title),
             ),
@@ -71,7 +76,7 @@ class _ConnectCloudScreenState extends State<ConnectCloudScreen> {
                 style: TextStyle(color: errorColor),
               )
             else if (withPassword)
-              ..._passwordForm(l, title)
+              ..._passwordForm(l, title, withServer: withServer)
             else if (_busy) ...[
               const Center(child: CircularProgressIndicator()),
               const SizedBox(height: 16),
@@ -94,18 +99,41 @@ class _ConnectCloudScreenState extends State<ConnectCloudScreen> {
     );
   }
 
-  List<Widget> _passwordForm(AppLocalizations l, String title) => [
+  List<Widget> _passwordForm(
+    AppLocalizations l,
+    String title, {
+    bool withServer = false,
+  }) => [
     AutofillGroup(
       child: Column(
         children: [
+          if (withServer) ...[
+            TextField(
+              controller: _serverUrl,
+              enabled: !_busy,
+              keyboardType: TextInputType.url,
+              autocorrect: false,
+              textInputAction: TextInputAction.next,
+              decoration: InputDecoration(
+                labelText: l.serverUrlLabel,
+                hintText: l.serverUrlHint,
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
           TextField(
             controller: _email,
             enabled: !_busy,
-            keyboardType: TextInputType.emailAddress,
-            autofillHints: const [AutofillHints.email],
+            keyboardType: withServer
+                ? TextInputType.text
+                : TextInputType.emailAddress,
+            autofillHints: [
+              withServer ? AutofillHints.username : AutofillHints.email,
+            ],
             textInputAction: TextInputAction.next,
             decoration: InputDecoration(
-              labelText: l.emailLabel,
+              labelText: withServer ? l.usernameLabel : l.emailLabel,
               border: const OutlineInputBorder(),
             ),
           ),
@@ -185,12 +213,25 @@ class _ConnectCloudScreenState extends State<ConnectCloudScreen> {
     final email = _email.text.trim();
     final password = _password.text;
     if (email.isEmpty || password.isEmpty) return;
-    final future = context.read<CloudConnectionService>().connectWithPassword(
-      widget.provider,
-      email: email,
-      password: password,
-      secondFactorCode: _needsCode ? _code.text : null,
-    );
+    final service = context.read<CloudConnectionService>();
+    final Future<void> future;
+    if (service.adapterFor(widget.provider) is ServerCloudAdapter) {
+      final serverUrl = _serverUrl.text.trim();
+      if (serverUrl.isEmpty) return;
+      future = service.connectToServer(
+        widget.provider,
+        serverUrl: serverUrl,
+        username: email,
+        password: password,
+      );
+    } else {
+      future = service.connectWithPassword(
+        widget.provider,
+        email: email,
+        password: password,
+        secondFactorCode: _needsCode ? _code.text : null,
+      );
+    }
     _await(future);
   }
 

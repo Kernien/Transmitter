@@ -96,4 +96,83 @@ void main() {
     ]);
     expect(service.isConnected(CloudProviderId.mega), isTrue);
   });
+
+  testWidgets('WebDAV: адрес сервера, логин и пароль', (tester) async {
+    final adapter = _ServerAdapter();
+    final service = CloudConnectionService(
+      CloudProviderRegistry([adapter]),
+      InMemoryKeyValueStore(),
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: service,
+        child: const MaterialApp(
+          locale: Locale('ru'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ConnectCloudScreen(provider: CloudProviderId.webdav),
+        ),
+      ),
+    );
+
+    expect(find.textContaining('Подключите свой сервер'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Адрес сервера'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Почта'), findsNothing);
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Адрес сервера'),
+      'https://dav.example.com/dav',
+    );
+    await tester.enterText(find.widgetWithText(TextField, 'Логин'), 'me');
+    await tester.enterText(find.widgetWithText(TextField, 'Пароль'), 'secret');
+    await tester.tap(find.text('Войти в WebDAV'));
+    await tester.pumpAndSettle();
+
+    expect(adapter.attempts, [('https://dav.example.com/dav', 'me', 'secret')]);
+    expect(service.isConnected(CloudProviderId.webdav), isTrue);
+  });
+}
+
+/// Облако на своём сервере (как WebDAV).
+class _ServerAdapter implements ServerCloudAdapter {
+  final attempts = <(String, String, String)>[];
+
+  @override
+  CloudProviderId get id => CloudProviderId.webdav;
+
+  @override
+  bool get isConfigured => true;
+
+  @override
+  Future<String> signIn() => throw UnsupportedError('server only');
+
+  @override
+  Future<String> signInWithPassword({
+    required String email,
+    required String password,
+    String? secondFactorCode,
+  }) => throw UnsupportedError('server only');
+
+  @override
+  Future<String> signInToServer({
+    required String serverUrl,
+    required String username,
+    required String password,
+  }) async {
+    attempts.add((serverUrl, username, password));
+    return 'creds';
+  }
+
+  @override
+  String accountLabel({required String serverUrl, required String username}) =>
+      '$username@dav.example.com';
+
+  @override
+  Future<CloudAccountProfile?> fetchProfile(String credentials) async => null;
+
+  @override
+  CloudStorage createStorage(
+    String credentials, {
+    required CredentialsChanged onCredentialsChanged,
+  }) => InMemoryCloudStorage();
 }

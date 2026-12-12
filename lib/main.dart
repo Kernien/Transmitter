@@ -36,6 +36,7 @@ import 'core/storage/providers/dropbox/dropbox_public_reader.dart';
 import 'core/storage/providers/google_drive/google_drive_adapter.dart';
 import 'core/storage/providers/google_drive/google_public_reader.dart';
 import 'core/storage/providers/mega/mega_adapter.dart';
+import 'core/storage/providers/webdav/webdav_adapter.dart';
 import 'core/storage/providers/mega/mega_public_reader.dart';
 import 'core/p2p/p2p_sync_engine.dart';
 import 'core/storage/providers/p2p/p2p_adapter.dart';
@@ -115,6 +116,8 @@ Future<void> main() async {
     ),
     // Вход по почте и паролю: ключ приложения не нужен.
     MegaAdapter(client: httpClient),
+    // Свой сервер WebDAV: адрес, логин и пароль.
+    WebDavAdapter(client: httpClient),
     P2pAdapter(storage: p2pStorage),
   ]);
 

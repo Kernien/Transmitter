@@ -686,6 +686,30 @@ abstract class AppLocalizations {
   /// **'Email'**
   String get emailLabel;
 
+  /// No description provided for @serverSignInExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your own {provider} server (Nextcloud, ownCloud, NAS, etc.): enter the address, username and password (for Nextcloud, an app password is better). Sign-in details are stored only on this device, and the app works only with the Transmitter folder on the server. Everything is encrypted before it\'s sent.'**
+  String serverSignInExplanation(String provider);
+
+  /// No description provided for @serverUrlLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Server address'**
+  String get serverUrlLabel;
+
+  /// No description provided for @serverUrlHint.
+  ///
+  /// In en, this message translates to:
+  /// **'https://cloud.example.com/remote.php/dav/files/username'**
+  String get serverUrlHint;
+
+  /// No description provided for @usernameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get usernameLabel;
+
   /// No description provided for @passwordLabel.
   ///
   /// In en, this message translates to:

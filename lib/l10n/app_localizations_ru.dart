@@ -360,6 +360,21 @@ class AppLocalizationsRu extends AppLocalizations {
   String get emailLabel => 'Почта';
 
   @override
+  String serverSignInExplanation(String provider) {
+    return 'Подключите свой сервер $provider (Nextcloud, ownCloud, NAS и др.): укажите адрес, логин и пароль (для Nextcloud лучше пароль приложения). Данные для входа хранятся только на этом устройстве, приложение работает лишь с папкой «Transmitter» на сервере. Всё содержимое шифруется до отправки.';
+  }
+
+  @override
+  String get serverUrlLabel => 'Адрес сервера';
+
+  @override
+  String get serverUrlHint =>
+      'https://cloud.example.com/remote.php/dav/files/логин';
+
+  @override
+  String get usernameLabel => 'Логин';
+
+  @override
   String get passwordLabel => 'Пароль';
 
   @override
