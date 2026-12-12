@@ -374,6 +374,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get usernameLabel => 'Username';
 
   @override
+  String get s3SignInExplanation =>
+      'Connect an S3-compatible storage (MinIO, Cloudflare R2, Backblaze B2, AWS S3, etc.): enter the address including the bucket name, the access key and the secret key. Sign-in details are stored only on this device, and the app works only with the Transmitter folder in the bucket. Everything is encrypted before it\'s sent.';
+
+  @override
+  String get s3EndpointHint => 'https://s3.example.com/bucket-name';
+
+  @override
+  String get accessKeyLabel => 'Access key ID';
+
+  @override
+  String get secretKeyLabel => 'Secret access key';
+
+  @override
+  String get regionLabel => 'Region (optional)';
+
+  @override
   String get passwordLabel => 'Password';
 
   @override

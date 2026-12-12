@@ -21,6 +21,9 @@ class WebDavAdapter implements ServerCloudAdapter {
   bool get isConfigured => true;
 
   @override
+  bool get hasRegion => false;
+
+  @override
   Future<String> signIn() =>
       throw UnsupportedError('WebDAV signs in with a server address');
 
@@ -36,6 +39,7 @@ class WebDavAdapter implements ServerCloudAdapter {
     required String serverUrl,
     required String username,
     required String password,
+    String? region,
   }) async {
     final credentials = WebDavCredentials(
       serverUrl: WebDavCredentials.normalizeUrl(serverUrl),

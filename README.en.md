@@ -7,7 +7,7 @@ servers, end-to-end encrypted.**
 
 Copy a link on your phone — a couple of seconds later it's on your computer.
 Drop a document into the window at work — it's waiting for you on your phone.
-Everything is stored in **your own cloud** (Dropbox, Google Drive or MEGA) and encrypted
+Everything is stored in **your own cloud** (Dropbox, Google Drive, MEGA, WebDAV or S3) and encrypted
 right on the device: the cloud only ever sees meaningless bytes.
 
 | | |
@@ -184,14 +184,14 @@ are remembered in that browser.
 ### 1. First device: create a vault
 
 1. Tap **New key**, give it a name (e.g. “Personal ↔ Work”) and choose the
-   cloud (**Dropbox**, **Google Drive** or **MEGA**) and the **maximum file size** (you
+   cloud (**Dropbox**, **Google Drive**, **MEGA**, **WebDAV** or **S3**) and the **maximum file size** (you
    can change it later: ⋮ next to the vault → “File size…”) → **Create**.
 2. The key's QR code appears — you can close it; it's always available from
    the ⋮ menu.
 3. Tap the new vault → **Sign in to Dropbox** (or Google Drive). Sign in and
    allow access — the feed opens. For MEGA you sign in with your email and
    password right in the app (plus a code if two-factor authentication is
-   on); the password isn't stored.
+   on); the password isn't stored. For **WebDAV** (Nextcloud, ownCloud, NAS), enter your server address, username and password; for **S3** (MinIO, Cloudflare R2, AWS S3, etc.), enter the address including the bucket name, access key, secret key and region.
 
 ### 2. Other devices: connect the same vault
 

@@ -375,6 +375,22 @@ class AppLocalizationsRu extends AppLocalizations {
   String get usernameLabel => 'Логин';
 
   @override
+  String get s3SignInExplanation =>
+      'Подключите S3-совместимое хранилище (MinIO, Cloudflare R2, Backblaze B2, AWS S3 и др.): укажите адрес вместе с именем бакета, ключ доступа и секретный ключ. Данные для входа хранятся только на этом устройстве, приложение работает лишь с папкой «Transmitter» в бакете. Всё содержимое шифруется до отправки.';
+
+  @override
+  String get s3EndpointHint => 'https://s3.example.com/имя-бакета';
+
+  @override
+  String get accessKeyLabel => 'Ключ доступа (Access key ID)';
+
+  @override
+  String get secretKeyLabel => 'Секретный ключ (Secret access key)';
+
+  @override
+  String get regionLabel => 'Регион (необязательно)';
+
+  @override
   String get passwordLabel => 'Пароль';
 
   @override

@@ -29,6 +29,7 @@ class _ConnectCloudScreenState extends State<ConnectCloudScreen> {
 
   // Вход по паролю (MEGA) или на свой сервер (WebDAV).
   final _serverUrl = TextEditingController();
+  final _region = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _code = TextEditingController();
@@ -38,6 +39,7 @@ class _ConnectCloudScreenState extends State<ConnectCloudScreen> {
   @override
   void dispose() {
     _serverUrl.dispose();
+    _region.dispose();
     _email.dispose();
     _password.dispose();
     _code.dispose();
@@ -63,7 +65,9 @@ class _ConnectCloudScreenState extends State<ConnectCloudScreen> {
           padding: const EdgeInsets.all(24),
           children: [
             Text(
-              withServer
+              widget.provider == CloudProviderId.s3
+                  ? l.s3SignInExplanation
+                  : withServer
                   ? l.serverSignInExplanation(title)
                   : withPassword
                   ? l.passwordSignInExplanation(title)
@@ -103,7 +107,9 @@ class _ConnectCloudScreenState extends State<ConnectCloudScreen> {
     AppLocalizations l,
     String title, {
     bool withServer = false,
-  }) => [
+  }) {
+    final s3 = widget.provider == CloudProviderId.s3;
+    return [
     AutofillGroup(
       child: Column(
         children: [
@@ -116,7 +122,7 @@ class _ConnectCloudScreenState extends State<ConnectCloudScreen> {
               textInputAction: TextInputAction.next,
               decoration: InputDecoration(
                 labelText: l.serverUrlLabel,
-                hintText: l.serverUrlHint,
+                hintText: s3 ? l.s3EndpointHint : l.serverUrlHint,
                 border: const OutlineInputBorder(),
               ),
             ),
@@ -128,12 +134,17 @@ class _ConnectCloudScreenState extends State<ConnectCloudScreen> {
             keyboardType: withServer
                 ? TextInputType.text
                 : TextInputType.emailAddress,
+            autocorrect: !withServer,
             autofillHints: [
               withServer ? AutofillHints.username : AutofillHints.email,
             ],
             textInputAction: TextInputAction.next,
             decoration: InputDecoration(
-              labelText: withServer ? l.usernameLabel : l.emailLabel,
+              labelText: s3
+                  ? l.accessKeyLabel
+                  : withServer
+                  ? l.usernameLabel
+                  : l.emailLabel,
               border: const OutlineInputBorder(),
             ),
           ),
@@ -143,14 +154,14 @@ class _ConnectCloudScreenState extends State<ConnectCloudScreen> {
             enabled: !_busy,
             obscureText: !_showPassword,
             autofillHints: const [AutofillHints.password],
-            textInputAction: _needsCode
+            textInputAction: _needsCode || s3
                 ? TextInputAction.next
                 : TextInputAction.done,
             onSubmitted: (_) {
-              if (!_needsCode) _connectWithPassword();
+              if (!_needsCode && !s3) _connectWithPassword();
             },
             decoration: InputDecoration(
-              labelText: l.passwordLabel,
+              labelText: s3 ? l.secretKeyLabel : l.passwordLabel,
               border: const OutlineInputBorder(),
               suffixIcon: IconButton(
                 tooltip: _showPassword ? l.hidePassword : l.showPassword,
@@ -163,6 +174,21 @@ class _ConnectCloudScreenState extends State<ConnectCloudScreen> {
               ),
             ),
           ),
+          if (s3) ...[
+            const SizedBox(height: 16),
+            TextField(
+              controller: _region,
+              enabled: !_busy,
+              autocorrect: false,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _connectWithPassword(),
+              decoration: InputDecoration(
+                labelText: l.regionLabel,
+                hintText: 'us-east-1',
+                border: const OutlineInputBorder(),
+              ),
+            ),
+          ],
         ],
       ),
     ),
@@ -194,6 +220,7 @@ class _ConnectCloudScreenState extends State<ConnectCloudScreen> {
         onPressed: _connectWithPassword,
       ),
   ];
+  }
 
   /// Понятные ошибки — как есть, остальные — «Не удалось подключиться: …».
   static String _errorText(AppLocalizations l, Object error) =>
@@ -223,6 +250,7 @@ class _ConnectCloudScreenState extends State<ConnectCloudScreen> {
         serverUrl: serverUrl,
         username: email,
         password: password,
+        region: _region.text,
       );
     } else {
       future = service.connectWithPassword(

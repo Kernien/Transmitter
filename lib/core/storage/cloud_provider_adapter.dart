@@ -55,12 +55,16 @@ abstract interface class PasswordCloudAdapter implements CloudProviderAdapter {
 /// Облако на своём сервере: вход по адресу сервера, логину и паролю
 /// (WebDAV). [signIn] и [signInWithPassword] у такого облака не используются.
 abstract interface class ServerCloudAdapter implements PasswordCloudAdapter {
+  /// Нужно ли поле «Регион» (S3).
+  bool get hasRegion;
+
   /// Проверяет доступ к серверу и возвращает учётные данные строкой.
   /// Бросает [FormatException] для неверного адреса.
   Future<String> signInToServer({
     required String serverUrl,
     required String username,
     required String password,
+    String? region,
   });
 
   /// Подпись аккаунта для списка: `логин@сервер`.

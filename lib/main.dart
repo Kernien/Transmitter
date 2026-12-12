@@ -36,6 +36,7 @@ import 'core/storage/providers/dropbox/dropbox_public_reader.dart';
 import 'core/storage/providers/google_drive/google_drive_adapter.dart';
 import 'core/storage/providers/google_drive/google_public_reader.dart';
 import 'core/storage/providers/mega/mega_adapter.dart';
+import 'core/storage/providers/s3/s3_adapter.dart';
 import 'core/storage/providers/webdav/webdav_adapter.dart';
 import 'core/storage/providers/mega/mega_public_reader.dart';
 import 'core/p2p/p2p_sync_engine.dart';
@@ -118,6 +119,8 @@ Future<void> main() async {
     MegaAdapter(client: httpClient),
     // Свой сервер WebDAV: адрес, логин и пароль.
     WebDavAdapter(client: httpClient),
+    // S3-совместимое хранилище: адрес с бакетом, ключ доступа и секретный ключ.
+    S3Adapter(client: httpClient),
     P2pAdapter(storage: p2pStorage),
   ]);
 

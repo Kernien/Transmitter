@@ -710,6 +710,36 @@ abstract class AppLocalizations {
   /// **'Username'**
   String get usernameLabel;
 
+  /// No description provided for @s3SignInExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect an S3-compatible storage (MinIO, Cloudflare R2, Backblaze B2, AWS S3, etc.): enter the address including the bucket name, the access key and the secret key. Sign-in details are stored only on this device, and the app works only with the Transmitter folder in the bucket. Everything is encrypted before it\'s sent.'**
+  String get s3SignInExplanation;
+
+  /// No description provided for @s3EndpointHint.
+  ///
+  /// In en, this message translates to:
+  /// **'https://s3.example.com/bucket-name'**
+  String get s3EndpointHint;
+
+  /// No description provided for @accessKeyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Access key ID'**
+  String get accessKeyLabel;
+
+  /// No description provided for @secretKeyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Secret access key'**
+  String get secretKeyLabel;
+
+  /// No description provided for @regionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Region (optional)'**
+  String get regionLabel;
+
   /// No description provided for @passwordLabel.
   ///
   /// In en, this message translates to:

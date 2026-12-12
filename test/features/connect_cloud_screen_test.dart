@@ -131,17 +131,69 @@ void main() {
     expect(adapter.attempts, [('https://dav.example.com/dav', 'me', 'secret')]);
     expect(service.isConnected(CloudProviderId.webdav), isTrue);
   });
+
+  testWidgets('S3: адрес с бакетом, ключи и регион', (tester) async {
+    final adapter = _ServerAdapter(id: CloudProviderId.s3);
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final service = CloudConnectionService(
+      CloudProviderRegistry([adapter]),
+      InMemoryKeyValueStore(),
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: service,
+        child: const MaterialApp(
+          locale: Locale('ru'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ConnectCloudScreen(provider: CloudProviderId.s3),
+        ),
+      ),
+    );
+
+    expect(find.textContaining('S3-совместимое хранилище'), findsOneWidget);
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Адрес сервера'),
+      'https://s3.example.com/bucket',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Ключ доступа (Access key ID)'),
+      'AK',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Секретный ключ (Secret access key)'),
+      'SK',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Регион (необязательно)'),
+      'eu-1',
+    );
+    await tester.tap(find.text('Войти в S3'));
+    await tester.pumpAndSettle();
+
+    expect(adapter.attempts, [('https://s3.example.com/bucket', 'AK', 'SK')]);
+    expect(adapter.lastRegion, 'eu-1');
+    expect(service.isConnected(CloudProviderId.s3), isTrue);
+  });
 }
 
 /// Облако на своём сервере (как WebDAV).
 class _ServerAdapter implements ServerCloudAdapter {
+  _ServerAdapter({this.id = CloudProviderId.webdav});
+
   final attempts = <(String, String, String)>[];
+  String? lastRegion;
 
   @override
-  CloudProviderId get id => CloudProviderId.webdav;
+  final CloudProviderId id;
 
   @override
   bool get isConfigured => true;
+
+  @override
+  bool get hasRegion => id == CloudProviderId.s3;
 
   @override
   Future<String> signIn() => throw UnsupportedError('server only');
@@ -158,8 +210,10 @@ class _ServerAdapter implements ServerCloudAdapter {
     required String serverUrl,
     required String username,
     required String password,
+    String? region,
   }) async {
     attempts.add((serverUrl, username, password));
+    lastRegion = region;
     return 'creds';
   }
 

@@ -8,6 +8,7 @@ enum CloudProviderId {
   dropbox('dropbox', 'Dropbox'),
   mega('mega', 'MEGA'),
   webdav('webdav', 'WebDAV'),
+  s3('s3', 'S3'),
   p2p('p2p', 'P2P');
 
   const CloudProviderId(this.code, this.title);

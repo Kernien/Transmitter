@@ -2,14 +2,14 @@
 
 🌐 **Русский** · [**English →**](README.en.md) · [**Deutsch →**](README.de.md) · [**中文 →**](README.zh.md)
 
-> **English:** End-to-end encrypted link, file, and folder sharing across your own devices via your own cloud (Dropbox, Google Drive, or MEGA) — no sign-up, no third-party servers. Available for **Android**, **Windows**, **Linux** (Flatpak / AppImage), and [**Web**](https://kernien.github.io/transmitter-web/). [**Read in English →**](README.en.md) · [**Download latest release →**](https://github.com/Kernien/Transmitter/releases/latest)
+> **English:** End-to-end encrypted link, file, and folder sharing across your own devices via your own cloud (Dropbox, Google Drive, MEGA, WebDAV, or S3) — no sign-up, no third-party servers. Available for **Android**, **Windows**, **Linux** (Flatpak / AppImage), and [**Web**](https://kernien.github.io/transmitter-web/). [**Read in English →**](README.en.md) · [**Download latest release →**](https://github.com/Kernien/Transmitter/releases/latest)
 
 **Ссылки и файлы между своими устройствами — без регистрации, без
 чужих серверов, со сквозным шифрованием.**
 
 Скопировали ссылку на телефоне — через пару секунд она уже на компьютере.
 Перетащили документ в окно на работе — он ждёт вас на телефоне. Всё хранится
-в **вашем собственном облаке** (Dropbox, Google Drive или MEGA) и шифруется прямо на
+в **вашем собственном облаке** (Dropbox, Google Drive, MEGA, WebDAV или S3) и шифруется прямо на
 устройстве: облако видит только бессмысленный набор байтов.
 
 | | |
@@ -186,12 +186,12 @@ Flatpak-версии своя папка данных: ключи из AppImage-
 ### 1. Первое устройство: создайте базу
 
 1. Нажмите **«Новый ключ»**, придумайте название (например, «Личное ↔
-   рабочее») и выберите облако (**Dropbox**, **Google Drive** или **MEGA**) и **максимальный размер файла** (потом его можно изменить: ⋮ у базы → «Размер файлов…») → **«Создать»**.
+   рабочее») и выберите облако (**Dropbox**, **Google Drive**, **MEGA**, **WebDAV** или **S3**) и **максимальный размер файла** (потом его можно изменить: ⋮ у базы → «Размер файлов…») → **«Создать»**.
 2. Появится QR-код ключа — его можно закрыть, он всегда доступен в меню ⋮.
 3. Нажмите на созданную базу → **«Войти в Dropbox»** (или Google Drive). Войдите и разрешите
    доступ — откроется лента. В MEGA вход — почтой и паролем прямо в
    приложении (и кодом, если включена двухфакторная защита); пароль не
-   сохраняется.
+   сохраняется. Для **WebDAV** (Nextcloud, ownCloud, NAS) укажите адрес сервера, логин и пароль; для **S3** (MinIO, Cloudflare R2, AWS S3 и др.) — адрес с именем бакета, ключ доступа, секретный ключ и регион.
 
 ### 2. Остальные устройства: подключите ту же базу
 

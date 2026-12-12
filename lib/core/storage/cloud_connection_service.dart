@@ -180,6 +180,7 @@ class CloudConnectionService extends ChangeNotifier {
     required String serverUrl,
     required String username,
     required String password,
+    String? region,
     String? customLabel,
   }) {
     final adapter = _registry.adapterFor(id) as ServerCloudAdapter;
@@ -190,6 +191,7 @@ class CloudConnectionService extends ChangeNotifier {
         serverUrl: serverUrl,
         username: username,
         password: password,
+        region: region,
       ),
       email: adapter.accountLabel(serverUrl: serverUrl, username: username),
       customLabel: customLabel,
