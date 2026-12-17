@@ -31,17 +31,22 @@ class IoP2pSyncService {
     required this.storage,
     String? peerId,
     this.derivation = const VaultKeyDerivation(),
+    this.vaultFolderResolver,
   }) : peerId = peerId ?? const Uuid().v4();
 
   final String peerId;
   final CloudStorage storage;
   final VaultKeyDerivation derivation;
+  final Future<String> Function(VaultKey key)? vaultFolderResolver;
 
   ServerSocket? _serverSocket;
   int get tcpPort => _serverSocket?.port ?? 0;
 
   final Map<String, P2pBoardEntry> _registeredBoards = {};
   final Map<String, DateTime> _lastSyncTimes = {};
+  final Map<String, DateTime> _lastIncomingFromPeer = {};
+  final Map<String, DateTime> _firstSeenAsPassive = {};
+  final Set<String> _activePeers = {};
 
   final StreamController<String> _boardSyncedController =
       StreamController<String>.broadcast();
@@ -58,7 +63,8 @@ class IoP2pSyncService {
   Future<String> registerBoard(VaultKey key) async {
     final secrets = await derivation.derive(key.secret);
     final hash = P2pProtocol.discoveryHash(key.secret);
-    final vaultFolder = secrets.vaultId;
+    final vaultFolder =
+        await vaultFolderResolver?.call(key) ?? secrets.vaultId;
 
     _registeredBoards[hash] = P2pBoardEntry(
       key: key,
@@ -75,38 +81,57 @@ class IoP2pSyncService {
   P2pBoardEntry? boardEntryByHash(String hash) => _registeredBoards[hash];
 
   Future<void> syncWithPeer(DiscoveredPeer peer, {bool force = false}) async {
-    // Инициатором выступает узел с лексикографически меньшим peerId
-    if (!force && peerId.compareTo(peer.peerId) >= 0) {
-      return;
-    }
+    if (_activePeers.contains(peer.peerId)) return;
 
     final now = DateTime.now();
+    // По умолчанию инициатором выступает узел с меньшим peerId.
+    // Если же мы «пассивная» сторона, но за 4 секунды входящее подключение от
+    // этого пира не пришло (например, наш порт закрыт брандмауэром Windows),
+    // сами инициируем исходящее подключение как запасной вариант.
+    if (!force && peerId.compareTo(peer.peerId) >= 0) {
+      final lastIn = _lastIncomingFromPeer[peer.peerId];
+      if (lastIn != null && now.difference(lastIn).inSeconds < 10) {
+        return;
+      }
+      final firstSeen = _firstSeenAsPassive.putIfAbsent(peer.peerId, () => now);
+      if (now.difference(firstSeen).inSeconds < 4) {
+        return;
+      }
+    }
+
     final lastSync = _lastSyncTimes[peer.peerId];
-    if (lastSync != null && now.difference(lastSync).inSeconds < 3) {
+    if (!force && lastSync != null && now.difference(lastSync).inSeconds < 3) {
       return;
     }
     _lastSyncTimes[peer.peerId] = now;
+    _activePeers.add(peer.peerId);
 
-    Socket? socket;
     try {
-      socket = await Socket.connect(
-        peer.address,
-        peer.tcpPort,
-        timeout: const Duration(seconds: 5),
-      );
-
+      // Отдельное TCP-соединение на каждую общую доску: нельзя слушать один
+      // Socket повторно из второй сессии.
       for (final hash in peer.matchingHashes) {
         final entry = _registeredBoards[hash];
         if (entry == null) continue;
 
-        await _runClientSession(socket, entry);
+        Socket? socket;
+        try {
+          socket = await Socket.connect(
+            peer.address,
+            peer.tcpPort,
+            timeout: const Duration(seconds: 5),
+          );
+          await _runClientSession(socket, entry);
+          await socket.flush();
+        } catch (e) {
+          debugPrint('P2P sync error with ${peer.peerId} ($hash): $e');
+        } finally {
+          try {
+            await socket?.close();
+          } catch (_) {}
+        }
       }
-    } catch (e) {
-      debugPrint('P2P sync error with ${peer.peerId}: $e');
     } finally {
-      try {
-        await socket?.close();
-      } catch (_) {}
+      _activePeers.remove(peer.peerId);
     }
   }
 
@@ -126,6 +151,10 @@ class IoP2pSyncService {
       socket: socket,
       storage: storage,
       entryResolver: (hash) => _registeredBoards[hash],
+      onPeerIdentified: (remotePeerId) {
+        _lastIncomingFromPeer[remotePeerId] = DateTime.now();
+        _firstSeenAsPassive.remove(remotePeerId);
+      },
       onUpdated: (vaultFolder) => _boardSyncedController.add(vaultFolder),
     );
 
@@ -150,6 +179,7 @@ class _P2pConnectionSession {
     required this.storage,
     this.entry,
     this.entryResolver,
+    this.onPeerIdentified,
     this.onUpdated,
   });
 
@@ -157,6 +187,7 @@ class _P2pConnectionSession {
   final CloudStorage storage;
   P2pBoardEntry? entry;
   final P2pBoardEntry? Function(String hash)? entryResolver;
+  final void Function(String peerId)? onPeerIdentified;
   final dynamic Function(String vaultFolder)? onUpdated;
 
   final Map<String, Completer<Uint8List>> _pendingFiles = {};
@@ -223,9 +254,14 @@ class _P2pConnectionSession {
     if (type == 'hello') {
       final boardHash = msg['board'] as String?;
       final clientNonce = msg['nonce'] as String?;
+      final remotePeer = msg['peer'] as String?;
       if (boardHash == null || clientNonce == null) {
         socket.destroy();
         return;
+      }
+
+      if (remotePeer != null) {
+        onPeerIdentified?.call(remotePeer);
       }
 
       entry = entryResolver?.call(boardHash);
@@ -277,17 +313,22 @@ class _P2pConnectionSession {
     }
 
     if (type == 'get_file') {
-      final path = msg['path'] as String?;
-      if (path != null) {
+      final requestedPath = msg['path'] as String?;
+      final currentEntry = entry;
+      if (requestedPath != null && currentEntry != null) {
         try {
-          final bytes = await storage.download(path);
+          final localPath = _resolveLocalPath(
+            currentEntry.vaultFolder,
+            requestedPath,
+          );
+          final bytes = await storage.download(localPath);
           P2pSocketCodec.sendMessage(socket, {
             't': 'file_data',
-            'path': path,
+            'path': requestedPath,
             'bytes': base64Encode(bytes),
           });
         } catch (e) {
-          debugPrint('P2P get_file failed for $path: $e');
+          debugPrint('P2P get_file failed for $requestedPath: $e');
         }
       }
       return;
@@ -354,18 +395,27 @@ class _P2pConnectionSession {
     final localPostNames = localPosts.map((p) => p.name).toSet();
     final localFileNames = localFiles.map((f) => f.name).toSet();
 
-    // Скачиваем отсутствующие посты
+    // Скачиваем отсутствующие посты (относительный путь posts/<name>, чтобы
+    // синхронизация работала даже при разных локальных именах открытой доски).
     for (final rp in remotePosts) {
       final name = rp['name'] as String;
       if (!localPostNames.contains(name)) {
-        final path = '$postsDir/$name';
+        final relPath = 'posts/$name';
+        final localPath = '$postsDir/$name';
         final completer = Completer<Uint8List>();
-        _pendingFiles[path] = completer;
-        P2pSocketCodec.sendMessage(socket, {'t': 'get_file', 'path': path});
+        _pendingFiles[relPath] = completer;
+        P2pSocketCodec.sendMessage(socket, {'t': 'get_file', 'path': relPath});
 
-        final bytes = await completer.future.timeout(const Duration(seconds: 15));
-        await storage.upload(path, bytes);
-        _hasUpdates = true;
+        try {
+          final bytes = await completer.future.timeout(
+            const Duration(seconds: 30),
+          );
+          await storage.upload(localPath, bytes);
+          _hasUpdates = true;
+        } catch (e) {
+          _pendingFiles.remove(relPath);
+          debugPrint('P2P failed to fetch post $name: $e');
+        }
       }
     }
 
@@ -373,14 +423,22 @@ class _P2pConnectionSession {
     for (final rf in remoteFiles) {
       final name = rf['name'] as String;
       if (!localFileNames.contains(name)) {
-        final path = '$filesDir/$name';
+        final relPath = 'files/$name';
+        final localPath = '$filesDir/$name';
         final completer = Completer<Uint8List>();
-        _pendingFiles[path] = completer;
-        P2pSocketCodec.sendMessage(socket, {'t': 'get_file', 'path': path});
+        _pendingFiles[relPath] = completer;
+        P2pSocketCodec.sendMessage(socket, {'t': 'get_file', 'path': relPath});
 
-        final bytes = await completer.future.timeout(const Duration(seconds: 30));
-        await storage.upload(path, bytes);
-        _hasUpdates = true;
+        try {
+          final bytes = await completer.future.timeout(
+            const Duration(seconds: 120),
+          );
+          await storage.upload(localPath, bytes);
+          _hasUpdates = true;
+        } catch (e) {
+          _pendingFiles.remove(relPath);
+          debugPrint('P2P failed to fetch file $name: $e');
+        }
       }
     }
 
@@ -389,6 +447,9 @@ class _P2pConnectionSession {
     }
 
     P2pSocketCodec.sendMessage(socket, {'t': 'sync_done'});
+    try {
+      await socket.flush();
+    } catch (_) {}
     if (!_receivedSyncDone) {
       try {
         await (_syncDoneCompleter ??= Completer<void>())
@@ -396,6 +457,25 @@ class _P2pConnectionSession {
             .timeout(const Duration(seconds: 10));
       } catch (_) {}
     }
+  }
+
+  /// Преобразует путь из запроса `get_file` в локальный путь внутри [vaultFolder].
+  /// Поддерживает и относительные пути (`posts/x`, `files/y`), и старые полные
+  /// пути (`<otherFolder>/posts/x`) для обратной совместимости.
+  static String _resolveLocalPath(String vaultFolder, String requestedPath) {
+    final norm = requestedPath.replaceAll('\\', '/');
+    if (norm.startsWith('posts/') || norm.startsWith('files/')) {
+      return '$vaultFolder/$norm';
+    }
+    final postsIdx = norm.indexOf('/posts/');
+    if (postsIdx >= 0) {
+      return '$vaultFolder/${norm.substring(postsIdx + 1)}';
+    }
+    final filesIdx = norm.indexOf('/files/');
+    if (filesIdx >= 0) {
+      return '$vaultFolder/${norm.substring(filesIdx + 1)}';
+    }
+    return '$vaultFolder/$norm';
   }
 
   static String _randomNonce() {

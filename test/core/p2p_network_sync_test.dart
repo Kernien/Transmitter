@@ -156,5 +156,136 @@ void main() {
       expect(engine.isRunning, isFalse);
       engine.dispose();
     });
+
+    test('P2pSyncEngine без явного peerId назначает один peerId для discovery и sync', () {
+      final engine = P2pSyncEngine(storage: storageA);
+      addTearDown(engine.dispose);
+
+      expect(engine.discovery.peerId, isNotEmpty);
+      expect(engine.sync.peerId, engine.discovery.peerId);
+    });
+
+    test('синхронизация открытой доски с разными локальными именами папок через vaultFolderResolver', () async {
+      final plainKey = VaultKey(
+        secret: List<int>.generate(32, (i) => i + 40),
+        provider: CloudProviderId.p2p,
+        label: 'Открытая P2P',
+        isEncrypted: false,
+      );
+
+      final customA = IoP2pSyncService(
+        storage: storageA,
+        peerId: 'peer_aaa',
+        vaultFolderResolver: (_) async => 'Папка на ПК [1111]',
+      );
+      final customB = IoP2pSyncService(
+        storage: storageB,
+        peerId: 'peer_bbb',
+        vaultFolderResolver: (_) async => 'Папка на телефоне [2222]',
+      );
+      addTearDown(() {
+        customA.dispose();
+        customB.dispose();
+      });
+
+      final portB = await customB.start();
+      await customA.start();
+
+      final hashA = await customA.registerBoard(plainKey);
+      final hashB = await customB.registerBoard(plainKey);
+      expect(hashA, hashB);
+
+      await storageA.upload(
+        'Папка на ПК [1111]/posts/100_a.json',
+        Uint8List.fromList([11, 22]),
+      );
+      await storageA.upload(
+        'Папка на ПК [1111]/files/doc.txt',
+        Uint8List.fromList([33, 44, 55]),
+      );
+      await storageB.upload(
+        'Папка на телефоне [2222]/posts/200_b.json',
+        Uint8List.fromList([66, 77]),
+      );
+
+      await customA.syncWithPeer(
+        DiscoveredPeer(
+          peerId: 'peer_bbb',
+          address: '127.0.0.1',
+          tcpPort: portB,
+          matchingHashes: [hashA],
+        ),
+      );
+
+      final postsA = await storageA.listFiles('Папка на ПК [1111]/posts');
+      expect(postsA.map((e) => e.name), containsAll(['100_a.json', '200_b.json']));
+
+      final postsB = await storageB.listFiles('Папка на телефоне [2222]/posts');
+      expect(postsB.map((e) => e.name), containsAll(['100_a.json', '200_b.json']));
+
+      final downloaded = await storageB.download('Папка на телефоне [2222]/files/doc.txt');
+      expect(downloaded, Uint8List.fromList([33, 44, 55]));
+    });
+
+    test('синхронизация нескольких P2P-досок с одним пиром за один вызов syncWithPeer', () async {
+      final key2 = VaultKey(
+        secret: List<int>.generate(32, (i) => 200 - i),
+        provider: CloudProviderId.p2p,
+        label: 'Вторая P2P доска',
+      );
+
+      final portB = await syncServiceB.start();
+      await syncServiceA.start();
+
+      final hash1 = await syncServiceA.registerBoard(key);
+      await syncServiceB.registerBoard(key);
+      final hash2 = await syncServiceA.registerBoard(key2);
+      await syncServiceB.registerBoard(key2);
+
+      final folder1 = syncServiceA.boardEntryByHash(hash1)!.vaultFolder;
+      final folder2 = syncServiceA.boardEntryByHash(hash2)!.vaultFolder;
+
+      await storageA.upload('$folder1/posts/p1.post', Uint8List.fromList([1, 2]));
+      await storageB.upload('$folder2/posts/p2.post', Uint8List.fromList([3, 4]));
+
+      await syncServiceA.syncWithPeer(
+        DiscoveredPeer(
+          peerId: 'peer_bbb',
+          address: '127.0.0.1',
+          tcpPort: portB,
+          matchingHashes: [hash1, hash2],
+        ),
+      );
+
+      final posts1B = await storageB.listFiles('$folder1/posts');
+      expect(posts1B.map((e) => e.name), contains('p1.post'));
+
+      final posts2A = await storageA.listFiles('$folder2/posts');
+      expect(posts2A.map((e) => e.name), contains('p2.post'));
+    });
+
+    test('узел с большим peerId может инициировать синхронизацию при force: true', () async {
+      final portA = await syncServiceA.start();
+      await syncServiceB.start();
+
+      final hash = await syncServiceA.registerBoard(key);
+      await syncServiceB.registerBoard(key);
+      final folder = syncServiceA.boardEntryByHash(hash)!.vaultFolder;
+
+      await storageA.upload('$folder/posts/from_a.post', Uint8List.fromList([9, 8, 7]));
+
+      await syncServiceB.syncWithPeer(
+        DiscoveredPeer(
+          peerId: 'peer_aaa',
+          address: '127.0.0.1',
+          tcpPort: portA,
+          matchingHashes: [hash],
+        ),
+        force: true,
+      );
+
+      final postsAtB = await storageB.listFiles('$folder/posts');
+      expect(postsAtB.map((e) => e.name), contains('from_a.post'));
+    });
   });
 }

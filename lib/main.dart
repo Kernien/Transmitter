@@ -172,7 +172,10 @@ Future<void> main() async {
   ]);
   // Названия и лимиты могли поменять на другом устройстве — в фоне.
   // P2P-синхронизация запускается по требованию, только если есть P2P-доски.
-  final p2pSyncEngine = P2pSyncEngine(storage: p2pStorage);
+  final p2pSyncEngine = P2pSyncEngine(
+    storage: p2pStorage,
+    vaultFolderResolver: sessions.resolveVaultFolder,
+  );
 
   void updateP2pVaults() {
     final p2pKeys = vaults.vaults

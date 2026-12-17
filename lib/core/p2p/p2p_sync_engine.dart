@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:uuid/uuid.dart';
 
 import '../storage/cloud_storage.dart';
 import '../vault/vault_key.dart';
@@ -10,13 +11,28 @@ import 'platform_p2p_sync.dart';
 
 /// Высокоуровневый координатор P2P-синхронизации досок.
 class P2pSyncEngine extends ChangeNotifier {
-  P2pSyncEngine({
+  factory P2pSyncEngine({
     required CloudStorage storage,
     String? peerId,
     IoP2pDiscoveryService? discovery,
     IoP2pSyncService? sync,
-  }) : discovery = discovery ?? IoP2pDiscoveryService(peerId: peerId),
-       sync = sync ?? IoP2pSyncService(storage: storage, peerId: peerId);
+    Future<String> Function(VaultKey key)? vaultFolderResolver,
+  }) {
+    // Общий peerId для discovery и sync: без этого два сервиса генерировали
+    // разные UUID, и оба пира могли решить, что подключаться должен сосед.
+    final id = peerId ?? discovery?.peerId ?? sync?.peerId ?? const Uuid().v4();
+    return P2pSyncEngine._(
+      discovery: discovery ?? IoP2pDiscoveryService(peerId: id),
+      sync: sync ??
+          IoP2pSyncService(
+            storage: storage,
+            peerId: id,
+            vaultFolderResolver: vaultFolderResolver,
+          ),
+    );
+  }
+
+  P2pSyncEngine._({required this.discovery, required this.sync});
 
   final IoP2pDiscoveryService discovery;
   final IoP2pSyncService sync;

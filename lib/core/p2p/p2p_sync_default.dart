@@ -18,7 +18,11 @@ class P2pBoardEntry {
 
 /// Заглушка TCP-синхронизации для сред без серверных сокетов (веб).
 class IoP2pSyncService {
-  IoP2pSyncService({required CloudStorage storage, String? peerId});
+  IoP2pSyncService({
+    required CloudStorage storage,
+    String? peerId,
+    Future<String> Function(VaultKey key)? vaultFolderResolver,
+  });
 
   final String peerId = 'web_peer';
   int get tcpPort => 0;
@@ -29,7 +33,7 @@ class IoP2pSyncService {
   Future<String> registerBoard(VaultKey key) async => '';
   void unregisterBoard(String discoveryHash) {}
   P2pBoardEntry? boardEntryByHash(String hash) => null;
-  Future<void> syncWithPeer(DiscoveredPeer peer) async {}
+  Future<void> syncWithPeer(DiscoveredPeer peer, {bool force = false}) async {}
   Future<void> stop() async {}
   void dispose() {}
 }

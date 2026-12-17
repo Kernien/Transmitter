@@ -102,22 +102,32 @@ class ManageTagsDialog extends StatefulWidget {
       PopupMenuItem(
         value: 'rename',
         child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
             const Icon(Icons.edit_outlined, size: 20),
             const SizedBox(width: 12),
-            Text(l.renameTagAction),
+            Flexible(
+              child: Text(
+                l.renameTagAction,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ],
         ),
       ),
       PopupMenuItem(
         value: 'delete',
         child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Icon(Icons.delete_outline, size: 20, color: errorColor),
             const SizedBox(width: 12),
-            Text(
-              l.deleteTagAction,
-              style: TextStyle(color: errorColor),
+            Flexible(
+              child: Text(
+                l.deleteTagAction,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: errorColor),
+              ),
             ),
           ],
         ),

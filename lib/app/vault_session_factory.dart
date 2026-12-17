@@ -341,6 +341,15 @@ class VaultSessionFactory implements VaultSettingsRemote, SubVaultsRemote {
     );
   }
 
+  /// Возвращает имя папки доски в хранилище (для зашифрованных — `vaultId`,
+  /// для открытых — человекочитаемое имя `Название [код]`).
+  Future<String> resolveVaultFolder(VaultKey key) async {
+    final accountId = _effectiveAccountId(key);
+    final secrets = await _derivation.derive(key.secret);
+    final storage = _connections.storageFor(key.provider, accountId: accountId);
+    return _resolveVaultFolder(key, storage, secrets);
+  }
+
   Future<String> _resolveVaultFolder(
     VaultKey key,
     CloudStorage storage,
