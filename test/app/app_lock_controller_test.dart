@@ -293,6 +293,10 @@ void main() {
     expect(locked.isLocked, isTrue);
     expect(feedField.hasFocus, isFalse);
 
+    // Поле ввода ПИН-кода на экране блокировки сразу в фокусе без клика.
+    final pinField = tester.widget<TextField>(find.byType(TextField).last);
+    expect(pinField.focusNode?.hasPrimaryFocus, isTrue);
+
     // Нажатие Tab не отдаёт фокус ленте под экраном блокировки.
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pumpAndSettle();

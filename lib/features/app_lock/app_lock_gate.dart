@@ -179,17 +179,20 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
             ),
           ),
           if (widget.controller.isLocked)
-            Overlay(
-              initialEntries: [
-                OverlayEntry(
-                  builder: (_) => AppLockScreen(
-                    controller: widget.controller,
-                    vaults: widget.vaults,
-                    sessions: widget.sessions,
-                    navigatorKey: widget.navigatorKey,
+            FocusScope(
+              autofocus: true,
+              child: Overlay(
+                initialEntries: [
+                  OverlayEntry(
+                    builder: (_) => AppLockScreen(
+                      controller: widget.controller,
+                      vaults: widget.vaults,
+                      sessions: widget.sessions,
+                      navigatorKey: widget.navigatorKey,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
         ],
       );
@@ -228,7 +231,8 @@ class AppLockScreen extends StatefulWidget {
   State<AppLockScreen> createState() => _AppLockScreenState();
 }
 
-class _AppLockScreenState extends State<AppLockScreen> {
+class _AppLockScreenState extends State<AppLockScreen>
+    with WidgetsBindingObserver {
   final _pin = TextEditingController();
   final _pinFocus = FocusNode();
   String? _message;
@@ -236,7 +240,27 @@ class _AppLockScreenState extends State<AppLockScreen> {
   bool _confirmingRecovery = false;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _focusPin());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _focusPin());
+    }
+  }
+
+  void _focusPin() {
+    if (!mounted || widget.controller.canRecover || _confirmingRecovery) return;
+    _pinFocus.requestFocus();
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _pin.dispose();
     _pinFocus.dispose();
     super.dispose();
