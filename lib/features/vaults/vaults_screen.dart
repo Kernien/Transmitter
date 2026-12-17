@@ -9,6 +9,7 @@ import '../../app/l10n.dart';
 import '../../app/widgets/content_width.dart';
 import '../../app/widgets/context_menu_region.dart';
 import '../../app/widgets/empty_state_view.dart';
+import '../../app/widgets/horizontal_wheel_scroll.dart';
 import '../../app/vault_session_factory.dart';
 import '../../core/storage/cloud_account.dart';
 import '../../core/storage/cloud_connection_service.dart';
@@ -273,10 +274,12 @@ class _VaultsScreenState extends State<VaultsScreen> {
           if (allTags.isNotEmpty)
             SizedBox(
               height: 44,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                children: [
+              child: HorizontalWheelScroll(
+                builder: (_, scrollController) => ListView(
+                  controller: scrollController,
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  children: [
                   Padding(
                     padding: const EdgeInsets.only(right: 6),
                     child: FilterChip(
@@ -326,7 +329,8 @@ class _VaultsScreenState extends State<VaultsScreen> {
                         ),
                       ),
                     ),
-                ],
+                  ],
+                ),
               ),
             ),
           Expanded(child: buildList()),

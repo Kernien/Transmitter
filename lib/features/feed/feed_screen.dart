@@ -12,6 +12,7 @@ import '../../app/vault_session_factory.dart';
 import '../../app/widgets/content_width.dart';
 import '../../app/widgets/context_menu_region.dart';
 import '../../app/widgets/empty_state_view.dart';
+import '../../app/widgets/horizontal_wheel_scroll.dart';
 import '../../core/files/external_opener.dart';
 import '../../core/files/file_transfer_service.dart';
 import '../../core/files/media_picker.dart';
@@ -701,10 +702,12 @@ class _FeedBody extends StatelessWidget {
         if (feed.allTags.isNotEmpty)
           SizedBox(
             height: 38,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              children: [
+            child: HorizontalWheelScroll(
+              builder: (_, scrollController) => ListView(
+                controller: scrollController,
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                children: [
                 Padding(
                   padding: const EdgeInsets.only(right: 6),
                   child: FilterChip(
@@ -749,7 +752,8 @@ class _FeedBody extends StatelessWidget {
                       ),
                     ),
                   ),
-              ],
+                ],
+              ),
             ),
           ),
         if (viewMode == _ViewMode.feed &&

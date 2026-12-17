@@ -4,6 +4,7 @@ import '../../app/l10n.dart';
 import '../../app/widgets/content_width.dart';
 import '../../app/widgets/context_menu_region.dart';
 import '../../app/widgets/empty_state_view.dart';
+import '../../app/widgets/horizontal_wheel_scroll.dart';
 import '../../domain/post.dart';
 import '../vaults/manage_tags_dialog.dart';
 import 'feed_controller.dart';
@@ -324,13 +325,15 @@ class _FolderViewerScreenState extends State<FolderViewerScreen> {
             children: [
               if (!isSearching) _buildBreadcrumbs(theme),
               if (allFolderTags.isNotEmpty)
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 4,
-                  ),
-                  child: Row(
+                HorizontalWheelScroll(
+                  builder: (_, scrollController) => SingleChildScrollView(
+                    controller: scrollController,
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 4,
+                    ),
+                    child: Row(
                     children: [
                       FilterChip(
                         label: Text(l.filterAll),
@@ -376,6 +379,7 @@ class _FolderViewerScreenState extends State<FolderViewerScreen> {
                     ],
                   ),
                 ),
+              ),
               Expanded(
                 child: totalItems == 0
                     ? (isSearching || tagFilter != null

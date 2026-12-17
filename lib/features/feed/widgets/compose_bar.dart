@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../app/feature_flags_controller.dart';
 import '../../../app/l10n.dart';
+import '../../../app/widgets/horizontal_wheel_scroll.dart';
 import '../../vaults/vaults_controller.dart';
 import '../feed_controller.dart';
 
@@ -131,18 +132,21 @@ class _ComposeBarState extends State<ComposeBar> {
               Container(
                 height: 38,
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: suggestions.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 6),
-                  itemBuilder: (ctx, i) {
-                    final tag = suggestions[i];
-                    return ActionChip(
-                      label: Text('#$tag'),
-                      onPressed: () => _insertTag(tag),
-                      visualDensity: VisualDensity.compact,
-                    );
-                  },
+                child: HorizontalWheelScroll(
+                  builder: (_, scrollController) => ListView.separated(
+                    controller: scrollController,
+                    scrollDirection: Axis.horizontal,
+                    itemCount: suggestions.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 6),
+                    itemBuilder: (ctx, i) {
+                      final tag = suggestions[i];
+                      return ActionChip(
+                        label: Text('#$tag'),
+                        onPressed: () => _insertTag(tag),
+                        visualDensity: VisualDensity.compact,
+                      );
+                    },
+                  ),
                 ),
               ),
             Padding(

@@ -5,6 +5,7 @@ import '../../app/l10n.dart';
 import '../../app/widgets/content_width.dart';
 import '../../app/widgets/context_menu_region.dart';
 import '../../app/widgets/empty_state_view.dart';
+import '../../app/widgets/horizontal_wheel_scroll.dart';
 import '../../core/vault/vault_key.dart';
 import '../../data/sub_vault_store.dart';
 import 'board_access_sheet.dart';
@@ -386,13 +387,16 @@ class _SubVaultsScreenState extends State<SubVaultsScreen> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               if (sortedTags.isNotEmpty)
-                                SingleChildScrollView(
-                                  scrollDirection: Axis.horizontal,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 4,
-                                  ),
-                                  child: Row(
+                                HorizontalWheelScroll(
+                                  builder: (_, scrollController) =>
+                                      SingleChildScrollView(
+                                        controller: scrollController,
+                                        scrollDirection: Axis.horizontal,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 16,
+                                          vertical: 4,
+                                        ),
+                                        child: Row(
                                     children: [
                                       FilterChip(
                                         label: Text(l.filterAll),
@@ -448,6 +452,7 @@ class _SubVaultsScreenState extends State<SubVaultsScreen> {
                                     ],
                                   ),
                                 ),
+                              ),
                               Expanded(
                                 child: filteredChildren.isEmpty
                                     ? (q.isNotEmpty || tagFilter != null
