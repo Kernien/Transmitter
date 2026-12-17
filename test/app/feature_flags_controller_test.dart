@@ -129,7 +129,7 @@ void main() {
     expect(find.text('Включено: 1 из 3'), findsOneWidget);
   });
 
-  testWidgets('ComposeBar скрывает кнопку папки в базовом режиме и показывает при включении или наличии папок', (
+  testWidgets('ComposeBar скрывает кнопку папки при выключенном флаге даже при наличии папок', (
     tester,
   ) async {
     final store = InMemoryKeyValueStore();
@@ -161,7 +161,7 @@ void main() {
       ),
     );
 
-    // В базовом режиме без папок кнопка скрыта.
+    // В базовом режиме кнопка скрыта.
     expect(find.byIcon(Icons.create_new_folder_outlined), findsNothing);
 
     // Включаем модуль — кнопка появляется.
@@ -169,12 +169,7 @@ void main() {
     await tester.pump();
     expect(find.byIcon(Icons.create_new_folder_outlined), findsOneWidget);
 
-    // Выключаем модуль обратно — кнопка снова скрыта.
-    await flags.setEnabled(AppFeature.folders, false);
-    await tester.pump();
-    expect(find.byIcon(Icons.create_new_folder_outlined), findsNothing);
-
-    // На доске появляется пост-папка (например, после импорта) — кнопка появляется адаптивно.
+    // На доске есть пост-папка, но при выключении модуля кнопка снова скрывается.
     await repo.sendFolder(
       folderName: 'Docs',
       files: [
@@ -186,9 +181,10 @@ void main() {
       ],
     );
     await feed.refresh();
+    await flags.setEnabled(AppFeature.folders, false);
     await tester.pump();
     expect(feed.posts.any((p) => p.kind == PostKind.folder), isTrue);
-    expect(find.byIcon(Icons.create_new_folder_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.create_new_folder_outlined), findsNothing);
   });
 }
 

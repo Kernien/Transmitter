@@ -397,7 +397,7 @@ class _FeedViewState extends State<_FeedView> {
             (key is VaultKey && vaults.vaults.any(key.sameVaultAs)));
     final isPinned = canPin && vaults.isPinned(key!);
     final isReadOnly = context.read<FeedController>().isReadOnly;
-    final hasSubVaults = key is VaultKey;
+    final showSubVaults = key is VaultKey && context.isSubVaultsVisible();
 
     return AppBar(
       automaticallyImplyLeading: !widget.embedded,
@@ -451,7 +451,7 @@ class _FeedViewState extends State<_FeedView> {
           icon: const Icon(Icons.search),
           onPressed: () => setState(() => _isSearching = true),
         ),
-        if (hasSubVaults)
+        if (showSubVaults)
           IconButton(
             tooltip: context.l10n.subVaults,
             icon: const Icon(Icons.account_tree_outlined),
@@ -475,11 +475,7 @@ class _FeedViewState extends State<_FeedView> {
               }
             },
             itemBuilder: (_) => [
-              if (key is VaultKey &&
-                  context.isSubVaultsVisible(
-                    hasExisting: hasSubVaults,
-                    listen: false,
-                  ))
+              if (key is VaultKey && context.isSubVaultsVisible(listen: false))
                 PopupMenuItem(
                   value: 'children',
                   child: ListTile(
@@ -709,10 +705,12 @@ class _FeedBody extends StatelessWidget {
   final ValueChanged<String?> onSelectTag;
   final ValueChanged<_ViewMode> onModeChanged;
 
-  List<VaultKey> _filteredSubVaults() {
+  List<VaultKey> _filteredSubVaults(String? effectiveTag) {
     if (subVaults.isEmpty) return const [];
     return subVaults.where((child) {
-      if (selectedTag != null && !child.tags.contains(selectedTag)) return false;
+      if (effectiveTag != null && !child.tags.contains(effectiveTag)) {
+        return false;
+      }
       if (searchQuery.isEmpty) return true;
       if (child.label.toLowerCase().contains(searchQuery)) return true;
       return child.tags.any((t) => t.toLowerCase().contains(searchQuery));
@@ -724,7 +722,12 @@ class _FeedBody extends StatelessWidget {
     final feed = context.watch<FeedController>();
     final posts = feed.posts;
     final l = context.l10n;
-    final visibleSubVaults = _filteredSubVaults();
+    final showTags = context.isTagsVisible();
+    final showSubVaults = context.isSubVaultsVisible();
+    final effectiveTag = showTags ? selectedTag : null;
+    final visibleSubVaults = showSubVaults
+        ? _filteredSubVaults(effectiveTag)
+        : const <VaultKey>[];
 
     return Column(
       children: [
@@ -767,7 +770,7 @@ class _FeedBody extends StatelessWidget {
             ),
           ),
         ),
-        if (feed.allTags.isNotEmpty)
+        if (showTags && feed.allTags.isNotEmpty)
           SizedBox(
             height: 38,
             child: HorizontalWheelScroll(
@@ -838,11 +841,11 @@ class _FeedBody extends StatelessWidget {
               ? _FilesListView(
                   feed: feed,
                   searchQuery: searchQuery,
-                  selectedTag: selectedTag,
+                  selectedTag: effectiveTag,
                   subVaults: visibleSubVaults,
                   onOpenSubVault: onOpenSubVault,
                 )
-              : _buildFeedList(context, feed, posts, l),
+              : _buildFeedList(context, feed, posts, l, effectiveTag),
         ),
         if (viewMode == _ViewMode.feed &&
             !feed.isReadOnly &&
@@ -857,6 +860,7 @@ class _FeedBody extends StatelessWidget {
     FeedController feed,
     List<Post> posts,
     AppLocalizations l,
+    String? effectiveTag,
   ) {
     if (feed.isInitialLoad) {
       return const Center(child: CircularProgressIndicator());
@@ -875,7 +879,7 @@ class _FeedBody extends StatelessWidget {
             );
     }
     final q = searchQuery;
-    final tagFilter = selectedTag;
+    final tagFilter = effectiveTag;
     final filtered = posts.where((p) {
       if (tagFilter != null && !p.tags.contains(tagFilter)) return false;
       if (q.isEmpty) return true;
@@ -1180,6 +1184,7 @@ class _FilesListViewState extends State<_FilesListView> {
     final theme = Theme.of(context);
     final feed = widget.feed;
     final isReadOnly = feed.isReadOnly;
+    final showTags = context.isTagsVisible();
 
     final allItems = <_FileItem>[];
     for (final post in feed.posts) {
@@ -1377,9 +1382,9 @@ class _FilesListViewState extends State<_FilesListView> {
                     overflow: TextOverflow.ellipsis,
                   ),
                   subtitle: Text(
-                    child.tags.isEmpty
-                        ? l.subVaults
-                        : child.tags.map((t) => '#$t').join(' '),
+                    showTags && child.tags.isNotEmpty
+                        ? child.tags.map((t) => '#$t').join(' ')
+                        : l.subVaults,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -1440,7 +1445,7 @@ class _FilesListViewState extends State<_FilesListView> {
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
-                    if (item.post.tags.isNotEmpty) ...[
+                    if (showTags && item.post.tags.isNotEmpty) ...[
                       const SizedBox(height: 4),
                       Wrap(
                         spacing: 4,
@@ -1539,11 +1544,7 @@ class _FilesListViewState extends State<_FilesListView> {
           ],
         ),
       ),
-    if (!isReadOnly &&
-        context.isTagsVisible(
-          hasExisting: feed.allTags.isNotEmpty || item.post.tags.isNotEmpty,
-          listen: false,
-        ))
+    if (!isReadOnly && context.isTagsVisible(listen: false))
       PopupMenuItem(
         value: _FileItemAction.tags,
         child: Row(

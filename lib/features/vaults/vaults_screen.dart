@@ -193,7 +193,8 @@ class _VaultsScreenState extends State<VaultsScreen> {
       _selectedTag = null;
     }
 
-    final tagFilter = _selectedTag;
+    final showTags = context.isTagsVisible();
+    final tagFilter = showTags ? _selectedTag : null;
     final filteredVaults = baseVaults.where((v) {
       if (tagFilter != null && !v.tags.contains(tagFilter)) {
         return false;
@@ -271,7 +272,7 @@ class _VaultsScreenState extends State<VaultsScreen> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (allTags.isNotEmpty)
+          if (showTags && allTags.isNotEmpty)
             SizedBox(
               height: 44,
               child: HorizontalWheelScroll(
@@ -636,7 +637,7 @@ class _VaultTile extends StatelessWidget {
                   : colorScheme.error,
             ),
           ),
-          if (vault.tags.isNotEmpty)
+          if (context.isTagsVisible() && vault.tags.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Wrap(
@@ -711,10 +712,7 @@ class _VaultTile extends StatelessWidget {
         value: _VaultAction.icon,
         child: Text(l.vaultIconAction),
       ),
-      if (context.isTagsVisible(
-        hasExisting: vault.tags.isNotEmpty,
-        listen: false,
-      ))
+      if (context.isTagsVisible(listen: false))
         PopupMenuItem(
           value: _VaultAction.tags,
           child: Text(l.vaultTagsAction),

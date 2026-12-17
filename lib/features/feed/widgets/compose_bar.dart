@@ -103,9 +103,8 @@ class _ComposeBarState extends State<ComposeBar> {
 
     final vaults = context.watch<VaultsController?>();
     final feed = context.watch<FeedController>();
-    final hasFolders = feed.posts.any((p) => p.folder != null);
-    final showFolderButton = context.isFoldersVisible(hasExisting: hasFolders);
-    final showTags = context.isTagsVisible(hasExisting: feed.allTags.isNotEmpty);
+    final showFolderButton = context.isFoldersVisible();
+    final showTags = context.isTagsVisible();
     final allKnown = <String>{
       ...vaults?.allTags ?? const <String>[],
       ...feed.allTags,

@@ -49,10 +49,7 @@ class PostTile extends StatelessWidget {
         canShare: feed.canShare,
         canOpen: feed.canOpenExternally,
         readOnly: feed.isReadOnly,
-        showTags: context.isTagsVisible(
-          hasExisting: feed.allTags.isNotEmpty || post.tags.isNotEmpty,
-          listen: false,
-        ),
+        showTags: context.isTagsVisible(listen: false),
       ))
         PopupMenuItem(
           value: action,
@@ -199,7 +196,7 @@ class PostTile extends StatelessWidget {
                       child: _content(theme),
                     ),
                     if (post.note case final note?) _NoteView(note: note),
-                    if (post.tags.isNotEmpty)
+                    if (context.isTagsVisible() && post.tags.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(top: 6, bottom: 4, right: 8),
                         child: Wrap(

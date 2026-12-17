@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../app/feature_flags_controller.dart';
 import '../../app/l10n.dart';
 import '../../app/widgets/content_width.dart';
 import '../../app/widgets/context_menu_region.dart';
@@ -324,7 +325,7 @@ class _FolderViewerScreenState extends State<FolderViewerScreen> {
           body: Column(
             children: [
               if (!isSearching) _buildBreadcrumbs(theme),
-              if (allFolderTags.isNotEmpty)
+              if (context.isTagsVisible() && allFolderTags.isNotEmpty)
                 HorizontalWheelScroll(
                   builder: (_, scrollController) => SingleChildScrollView(
                     controller: scrollController,
@@ -525,7 +526,8 @@ class _FolderViewerScreenState extends State<FolderViewerScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(l.fileSize(entry.size)),
-                                if (entry.tags.isNotEmpty) ...[
+                                if (context.isTagsVisible() &&
+                                    entry.tags.isNotEmpty) ...[
                                   const SizedBox(height: 4),
                                   Wrap(
                                     spacing: 4,
@@ -641,10 +643,11 @@ class _FolderViewerScreenState extends State<FolderViewerScreen> {
       value: _SubdirMenuAction.move,
       child: _menuRow(Icons.drive_file_move_outlined, l.moveItem),
     ),
-    PopupMenuItem(
-      value: _SubdirMenuAction.tags,
-      child: _menuRow(Icons.label_outline, l.vaultTagsAction),
-    ),
+    if (context.isTagsVisible(listen: false))
+      PopupMenuItem(
+        value: _SubdirMenuAction.tags,
+        child: _menuRow(Icons.label_outline, l.vaultTagsAction),
+      ),
     PopupMenuItem(
       value: _SubdirMenuAction.delete,
       child: _menuRow(Icons.delete_outline, l.delete),
@@ -672,10 +675,11 @@ class _FolderViewerScreenState extends State<FolderViewerScreen> {
       value: _EntryMenuAction.replace,
       child: _menuRow(Icons.upload_file_outlined, l.replaceFile),
     ),
-    PopupMenuItem(
-      value: _EntryMenuAction.tags,
-      child: _menuRow(Icons.label_outline, l.vaultTagsAction),
-    ),
+    if (context.isTagsVisible(listen: false))
+      PopupMenuItem(
+        value: _EntryMenuAction.tags,
+        child: _menuRow(Icons.label_outline, l.vaultTagsAction),
+      ),
     PopupMenuItem(
       value: _EntryMenuAction.save,
       child: _menuRow(Icons.download_outlined, l.actionSaveFile),
