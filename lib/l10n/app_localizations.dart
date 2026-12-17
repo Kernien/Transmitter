@@ -422,6 +422,30 @@ abstract class AppLocalizations {
   /// **'Delete tag'**
   String get deleteTagAction;
 
+  /// No description provided for @renameTagAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename tag'**
+  String get renameTagAction;
+
+  /// No description provided for @renameTagTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename tag #{tag}'**
+  String renameTagTitle(String tag);
+
+  /// No description provided for @renameTagHint.
+  ///
+  /// In en, this message translates to:
+  /// **'New tag name'**
+  String get renameTagHint;
+
+  /// No description provided for @tagRenamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag #{oldTag} renamed to #{newTag}'**
+  String tagRenamed(String oldTag, String newTag);
+
   /// No description provided for @tagDeleted.
   ///
   /// In en, this message translates to:

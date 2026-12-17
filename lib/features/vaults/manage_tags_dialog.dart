@@ -62,6 +62,69 @@ class ManageTagsDialog extends StatefulWidget {
     return true;
   }
 
+  /// Показывает диалог переименования тега и обновляет его везде:
+  /// в [VaultsController] (глобальный пул, базы, поддоски) и в [FeedController]
+  /// (посты, файлы и папки). Возвращает новое имя тега или `null` при отмене.
+  static Future<String?> promptAndRename(
+    BuildContext context,
+    String tag,
+  ) async {
+    final l = context.l10n;
+    final vaults = Provider.of<VaultsController?>(context, listen: false);
+    final feed = Provider.of<FeedController?>(context, listen: false);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+
+    final rawNew = await showDialog<String>(
+      context: context,
+      builder: (_) => _RenameTagDialog(tag: tag),
+    );
+
+    if (rawNew == null) return null;
+    final newNorm = VaultKey.normalizeTag(rawNew);
+    if (newNorm == null || newNorm == tag) return null;
+
+    await vaults?.renameTag(tag, newNorm);
+    await feed?.renameTagGlobally(tag, newNorm);
+
+    messenger?.showSnackBar(
+      SnackBar(content: Text(l.tagRenamed(tag, newNorm))),
+    );
+    return newNorm;
+  }
+
+  /// Стандартные пункты контекстного меню чипа тега («Переименовать» и «Удалить»).
+  static List<PopupMenuEntry<String>> tagContextMenuItems(
+    BuildContext context,
+  ) {
+    final l = context.l10n;
+    final errorColor = Theme.of(context).colorScheme.error;
+    return [
+      PopupMenuItem(
+        value: 'rename',
+        child: Row(
+          children: [
+            const Icon(Icons.edit_outlined, size: 20),
+            const SizedBox(width: 12),
+            Text(l.renameTagAction),
+          ],
+        ),
+      ),
+      PopupMenuItem(
+        value: 'delete',
+        child: Row(
+          children: [
+            Icon(Icons.delete_outline, size: 20, color: errorColor),
+            const SizedBox(width: 12),
+            Text(
+              l.deleteTagAction,
+              style: TextStyle(color: errorColor),
+            ),
+          ],
+        ),
+      ),
+    ];
+  }
+
   static Future<List<String>?> show(
     BuildContext context, {
     required List<String> initialTags,
@@ -142,6 +205,41 @@ class _ManageTagsDialogState extends State<ManageTagsDialog> {
     }
   }
 
+  Future<void> _renameTagGlobally(String tag) async {
+    final newTag = await ManageTagsDialog.promptAndRename(context, tag);
+    if (newTag != null && mounted) {
+      final oldLower = tag.toLowerCase();
+      final newLower = newTag.toLowerCase();
+      List<String> replace(List<String> list) {
+        final next = <String>[];
+        var inserted = false;
+        for (final t in list) {
+          final lower = t.toLowerCase();
+          if (lower == oldLower || lower == newLower) {
+            if (!inserted) {
+              next.add(newTag);
+              inserted = true;
+            }
+          } else {
+            next.add(t);
+          }
+        }
+        return next;
+      }
+
+      setState(() {
+        final nextTags = replace(_tags);
+        _tags
+          ..clear()
+          ..addAll(nextTags);
+        final nextAvail = replace(_availableTags);
+        _availableTags
+          ..clear()
+          ..addAll(nextAvail);
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -196,6 +294,8 @@ class _ManageTagsDialogState extends State<ManageTagsDialog> {
                         onSelected: (action) {
                           if (action == 'remove') {
                             _removeTag(tag);
+                          } else if (action == 'rename') {
+                            _renameTagGlobally(tag);
                           } else if (action == 'delete') {
                             _deleteTagPermanently(tag);
                           }
@@ -211,19 +311,7 @@ class _ManageTagsDialogState extends State<ManageTagsDialog> {
                               ],
                             ),
                           ),
-                          PopupMenuItem(
-                            value: 'delete',
-                            child: Row(
-                              children: [
-                                Icon(Icons.delete_outline, size: 20, color: colorScheme.error),
-                                const SizedBox(width: 12),
-                                Text(
-                                  l.deleteTagAction,
-                                  style: TextStyle(color: colorScheme.error),
-                                ),
-                              ],
-                            ),
-                          ),
+                          ...ManageTagsDialog.tagContextMenuItems(ctx),
                         ],
                         child: InputChip(
                           label: Text('#$tag'),
@@ -258,22 +346,14 @@ class _ManageTagsDialogState extends State<ManageTagsDialog> {
                   children: [
                     for (final tag in unselectedAvailable)
                       ContextMenuRegion<String>(
-                        onSelected: (_) => _deleteTagPermanently(tag),
-                        itemBuilder: (ctx) => [
-                          PopupMenuItem(
-                            value: 'delete',
-                            child: Row(
-                              children: [
-                                Icon(Icons.delete_outline, size: 20, color: colorScheme.error),
-                                const SizedBox(width: 12),
-                                Text(
-                                  l.deleteTagAction,
-                                  style: TextStyle(color: colorScheme.error),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+                        onSelected: (action) {
+                          if (action == 'rename') {
+                            _renameTagGlobally(tag);
+                          } else if (action == 'delete') {
+                            _deleteTagPermanently(tag);
+                          }
+                        },
+                        itemBuilder: ManageTagsDialog.tagContextMenuItems,
                         child: RawChip(
                           avatar: const Icon(Icons.add, size: 16),
                           label: Text('#$tag'),
@@ -308,6 +388,54 @@ class _ManageTagsDialogState extends State<ManageTagsDialog> {
             }
             Navigator.of(context).pop(_tags);
           },
+          child: Text(l.save),
+        ),
+      ],
+    );
+  }
+}
+
+class _RenameTagDialog extends StatefulWidget {
+  const _RenameTagDialog({required this.tag});
+
+  final String tag;
+
+  @override
+  State<_RenameTagDialog> createState() => _RenameTagDialogState();
+}
+
+class _RenameTagDialogState extends State<_RenameTagDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.tag,
+  )..selection = TextSelection(baseOffset: 0, extentOffset: widget.tag.length);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return AlertDialog(
+      title: Text(l.renameTagTitle(widget.tag)),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        decoration: InputDecoration(
+          labelText: l.renameTagHint,
+          prefixText: '#',
+        ),
+        onSubmitted: (value) => Navigator.of(context).pop(value),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l.cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_controller.text),
           child: Text(l.save),
         ),
       ],

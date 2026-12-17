@@ -198,6 +198,22 @@ class AppLocalizationsRu extends AppLocalizations {
   String get deleteTagAction => 'Удалить тег';
 
   @override
+  String get renameTagAction => 'Переименовать тег';
+
+  @override
+  String renameTagTitle(String tag) {
+    return 'Переименовать тег #$tag';
+  }
+
+  @override
+  String get renameTagHint => 'Новое имя тега';
+
+  @override
+  String tagRenamed(String oldTag, String newTag) {
+    return 'Тег #$oldTag переименован в #$newTag';
+  }
+
+  @override
   String tagDeleted(String tag) {
     return 'Тег #$tag удалён';
   }

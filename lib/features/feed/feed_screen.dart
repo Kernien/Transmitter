@@ -718,34 +718,28 @@ class _FeedBody extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(right: 6),
                     child: ContextMenuRegion<String>(
-                      onSelected: (_) async {
-                        final deleted =
-                            await ManageTagsDialog.confirmAndDelete(context, tag);
-                        if (deleted && selectedTag == tag) {
-                          onSelectTag(null);
+                      onSelected: (action) async {
+                        if (action == 'rename') {
+                          final renamed =
+                              await ManageTagsDialog.promptAndRename(
+                                context,
+                                tag,
+                              );
+                          if (renamed != null && selectedTag == tag) {
+                            onSelectTag(renamed);
+                          }
+                        } else if (action == 'delete') {
+                          final deleted =
+                              await ManageTagsDialog.confirmAndDelete(
+                                context,
+                                tag,
+                              );
+                          if (deleted && selectedTag == tag) {
+                            onSelectTag(null);
+                          }
                         }
                       },
-                      itemBuilder: (ctx) => [
-                        PopupMenuItem(
-                          value: 'delete',
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.delete_outline,
-                                size: 20,
-                                color: Theme.of(ctx).colorScheme.error,
-                              ),
-                              const SizedBox(width: 12),
-                              Text(
-                                l.deleteTagAction,
-                                style: TextStyle(
-                                  color: Theme.of(ctx).colorScheme.error,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                      itemBuilder: ManageTagsDialog.tagContextMenuItems,
                       child: FilterChip(
                         label: Text('#$tag'),
                         selected: selectedTag == tag,

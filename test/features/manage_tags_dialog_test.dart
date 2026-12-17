@@ -1,7 +1,21 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:transmitter/core/crypto/aes_gcm_cipher.dart';
+import 'package:transmitter/core/files/file_transfer_service.dart';
+import 'package:transmitter/core/persistence/key_value_store.dart';
+import 'package:transmitter/core/storage/cloud_provider_id.dart';
+import 'package:transmitter/core/storage/in_memory_cloud_storage.dart';
+import 'package:transmitter/core/vault/vault_key_store.dart';
+import 'package:transmitter/data/encrypted_cloud_post_repository.dart';
+import 'package:transmitter/features/feed/feed_controller.dart';
 import 'package:transmitter/features/vaults/manage_tags_dialog.dart';
+import 'package:transmitter/features/vaults/vaults_controller.dart';
 import 'package:transmitter/l10n/app_localizations.dart';
+
+import '../support/fake_file_transfer_service.dart';
 
 void main() {
   Widget buildApp(Widget child) {
@@ -229,5 +243,103 @@ void main() {
 
     // Тег '#Опечатка' исчез из диалога
     expect(find.text('#Опечатка'), findsNothing);
+  });
+
+  testWidgets('ManageTagsDialog.promptAndRename обновляет тег в базах, постах и папках', (
+    tester,
+  ) async {
+    final store = InMemoryKeyValueStore();
+    final vaults = VaultsController(VaultKeyStore(store));
+    await vaults.load();
+    final v = await vaults.create(
+      provider: CloudProviderId.dropbox,
+      label: 'Доска',
+    );
+    await vaults.setTags(v, ['Старый']);
+
+    final repo = EncryptedCloudPostRepository(
+      storage: InMemoryCloudStorage(),
+      vaultId: 'v1',
+      cipher: AesGcmCipher(List<int>.filled(32, 3)),
+      deviceName: 'PC',
+    );
+    final feed = FeedController(
+      repo,
+      files: FakeFileTransferService(),
+      pollInterval: const Duration(hours: 1),
+    );
+    await feed.sendText('Заметка');
+    final textPost = feed.posts.first;
+    await feed.setPostTags(textPost, ['Старый', 'Важно']);
+
+    await repo.sendFolder(
+      folderName: 'Docs',
+      files: [
+        PickedFile(
+          name: 'a.txt',
+          bytes: Uint8List.fromList([1, 2]),
+          relativePath: 'sub/a.txt',
+        ),
+      ],
+    );
+    await feed.refresh();
+    final folderPost = feed.posts.firstWhere((p) => p.folder != null);
+    final updatedFolderInit = folderPost.folder!.copyWith(
+      files: [folderPost.folder!.files.single.withTags(['Старый'])],
+      dirTags: const {'sub': ['Старый']},
+    );
+    await repo.updateFolderStructure(
+      post: folderPost,
+      updatedFolder: updatedFolderInit,
+    );
+    await feed.refresh();
+
+    String? renamed;
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: vaults),
+          ChangeNotifierProvider.value(value: feed),
+        ],
+        child: MaterialApp(
+          locale: const Locale('ru'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () async {
+                  renamed = await ManageTagsDialog.promptAndRename(
+                    context,
+                    'Старый',
+                  );
+                },
+                child: const Text('Переименовать'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Переименовать'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Переименовать тег #Старый'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Обновлённый');
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+
+    expect(renamed, 'Обновлённый');
+    expect(vaults.vaults.single.tags, ['Обновлённый']);
+    expect(vaults.allTags, ['Обновлённый']);
+
+    final updatedText = feed.posts.firstWhere((p) => p.id == textPost.id);
+    expect(updatedText.explicitTags, ['Обновлённый', 'Важно']);
+
+    final updatedFolder =
+        feed.posts.firstWhere((p) => p.id == folderPost.id).folder!;
+    expect(updatedFolder.files.single.tags, ['Обновлённый']);
+    expect(updatedFolder.dirTags['sub'], ['Обновлённый']);
   });
 }

@@ -198,6 +198,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteTagAction => 'Delete tag';
 
   @override
+  String get renameTagAction => 'Rename tag';
+
+  @override
+  String renameTagTitle(String tag) {
+    return 'Rename tag #$tag';
+  }
+
+  @override
+  String get renameTagHint => 'New tag name';
+
+  @override
+  String tagRenamed(String oldTag, String newTag) {
+    return 'Tag #$oldTag renamed to #$newTag';
+  }
+
+  @override
   String tagDeleted(String tag) {
     return 'Tag #$tag deleted';
   }

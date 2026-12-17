@@ -340,34 +340,30 @@ class _FolderViewerScreenState extends State<FolderViewerScreen> {
                       for (final tag in allFolderTags) ...[
                         const SizedBox(width: 6),
                         ContextMenuRegion<String>(
-                          onSelected: (_) async {
-                            final deleted =
-                                await ManageTagsDialog.confirmAndDelete(context, tag);
-                            if (deleted && mounted && _selectedTag == tag) {
-                              setState(() => _selectedTag = null);
+                          onSelected: (action) async {
+                            if (action == 'rename') {
+                              final renamed =
+                                  await ManageTagsDialog.promptAndRename(
+                                    context,
+                                    tag,
+                                  );
+                              if (renamed != null &&
+                                  mounted &&
+                                  _selectedTag == tag) {
+                                setState(() => _selectedTag = renamed);
+                              }
+                            } else if (action == 'delete') {
+                              final deleted =
+                                  await ManageTagsDialog.confirmAndDelete(
+                                    context,
+                                    tag,
+                                  );
+                              if (deleted && mounted && _selectedTag == tag) {
+                                setState(() => _selectedTag = null);
+                              }
                             }
                           },
-                          itemBuilder: (ctx) => [
-                            PopupMenuItem(
-                              value: 'delete',
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Icons.delete_outline,
-                                    size: 20,
-                                    color: Theme.of(ctx).colorScheme.error,
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Text(
-                                    l.deleteTagAction,
-                                    style: TextStyle(
-                                      color: Theme.of(ctx).colorScheme.error,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
+                          itemBuilder: ManageTagsDialog.tagContextMenuItems,
                           child: FilterChip(
                             label: Text('#$tag'),
                             selected: _selectedTag == tag,

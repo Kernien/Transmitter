@@ -1053,6 +1053,105 @@ class FeedController extends ChangeNotifier {
     _notify();
   }
 
+  /// Переименовывает тег во всех явных тегах постов, а также в тегах файлов
+  /// и папок внутри постов-папок в текущей ленте.
+  Future<void> renameTagGlobally(String oldTag, String newTag) async {
+    final oldNorm = VaultKey.normalizeTag(oldTag);
+    final newNorm = VaultKey.normalizeTag(newTag);
+    if (oldNorm == null || newNorm == null || oldNorm == newNorm) return;
+
+    final oldLower = oldNorm.toLowerCase();
+    final newLower = newNorm.toLowerCase();
+
+    List<String> replaceIn(List<String> tags) {
+      final result = <String>[];
+      var inserted = false;
+      for (final t in tags) {
+        final lower = t.toLowerCase();
+        if (lower == oldLower || lower == newLower) {
+          if (!inserted) {
+            result.add(newNorm);
+            inserted = true;
+          }
+        } else {
+          result.add(t);
+        }
+      }
+      return result;
+    }
+
+    for (final post in [..._posts]) {
+      var postModified = false;
+      var currentPost = post;
+
+      if (currentPost.explicitTags.any((t) => t.toLowerCase() == oldLower)) {
+        final nextExplicit = replaceIn(currentPost.explicitTags);
+        try {
+          final updated = await _repository.updatePostTags(
+            currentPost,
+            nextExplicit,
+          );
+          currentPost = updated;
+          postModified = true;
+        } catch (e) {
+          debugPrint('Failed to rename explicit tags on post ${post.id}: $e');
+        }
+      }
+
+      if (currentPost.folder != null) {
+        final folder = currentPost.folder!;
+        var folderModified = false;
+
+        final nextDirs = <String, List<String>>{};
+        for (final entry in folder.dirTags.entries) {
+          if (entry.value.any((t) => t.toLowerCase() == oldLower)) {
+            nextDirs[entry.key] = replaceIn(entry.value);
+            folderModified = true;
+          } else {
+            nextDirs[entry.key] = entry.value;
+          }
+        }
+
+        final nextFiles = folder.files.map((f) {
+          if (f.tags.any((t) => t.toLowerCase() == oldLower)) {
+            folderModified = true;
+            return f.withTags(replaceIn(f.tags));
+          }
+          return f;
+        }).toList();
+
+        if (folderModified) {
+          final updatedFolder = folder.copyWith(
+            files: nextFiles,
+            dirTags: nextDirs,
+          );
+          try {
+            final updatedPost = await _repository.updateFolderStructure(
+              post: currentPost,
+              updatedFolder: updatedFolder,
+            );
+            if (updatedPost != null) {
+              currentPost = updatedPost;
+              postModified = true;
+            }
+          } catch (e) {
+            debugPrint(
+              'Failed to rename folder tags on post ${post.id}: $e',
+            );
+          }
+        }
+      }
+
+      if (postModified) {
+        _posts = [
+          for (final p in _posts) p.id == currentPost.id ? currentPost : p,
+        ];
+      }
+    }
+
+    _notify();
+  }
+
   /// Обновляет содержимое файла поста (например, после редактирования текста
   /// прямо в приложении) и синхронизирует кеш превью.
   Future<Post?> updateFileContent(

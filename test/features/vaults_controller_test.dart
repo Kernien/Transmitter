@@ -225,4 +225,39 @@ void main() {
     expect(c.vaults.firstWhere((v) => v.sameVaultAs(vault1)).tags, ['Работа']);
     expect(c.vaults.firstWhere((v) => v.sameVaultAs(vault2)).tags, ['Архив']);
   });
+
+  test('VaultsController: renameTag переименовывает тег в knownTags и базах без дубликатов', () async {
+    final c = controller();
+    await c.load();
+    final vault1 = await c.create(
+      provider: CloudProviderId.googleDrive,
+      label: 'База 1',
+    );
+    final vault2 = await c.create(
+      provider: CloudProviderId.googleDrive,
+      label: 'База 2',
+    );
+
+    c.registerTags(['Старый', 'Новый']);
+    await c.setTags(vault1, ['Работа', 'Старый']);
+    // В базе 2 уже есть оба тега — при переименовании они должны слиться без дубля.
+    await c.setTags(vault2, ['Старый', 'Новый']);
+
+    final renamed = await c.renameTag('Старый', 'Новый');
+    expect(renamed, 'Новый');
+    expect(c.allTags, ['Новый', 'Работа']);
+    expect(
+      c.vaults.firstWhere((v) => v.sameVaultAs(vault1)).tags,
+      ['Работа', 'Новый'],
+    );
+    expect(
+      c.vaults.firstWhere((v) => v.sameVaultAs(vault2)).tags,
+      ['Новый'],
+    );
+
+    // Переживает перезапуск
+    final reloaded = controller();
+    await reloaded.load();
+    expect(reloaded.allTags, ['Новый', 'Работа']);
+  });
 }

@@ -62,6 +62,21 @@
   },
   "deleteTagConfirm": "Тег будет удалён из списка и снят со всех связанных элементов.",
   "deleteTagAction": "Удалить тег",
+  "renameTagAction": "Переименовать тег",
+  "renameTagTitle": "Переименовать тег #{tag}",
+  "@renameTagTitle": {
+    "placeholders": {
+      "tag": { "type": "String" }
+    }
+  },
+  "renameTagHint": "Новое имя тега",
+  "tagRenamed": "Тег #{oldTag} переименован в #{newTag}",
+  "@tagRenamed": {
+    "placeholders": {
+      "oldTag": { "type": "String" },
+      "newTag": { "type": "String" }
+    }
+  },
   "tagDeleted": "Тег #{tag} удалён",
   "@tagDeleted": {
     "placeholders": {

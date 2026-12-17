@@ -308,6 +308,99 @@ class VaultsController extends ChangeNotifier {
     }
   }
 
+  /// Переименовывает тег во всём глобальном пуле известных тегов, а также
+  /// во всех базах пользователя и поддосках (без дубликатов при слиянии).
+  /// Возвращает нормализованное новое имя тега или `null`, если изменений нет.
+  Future<String?> renameTag(String oldTag, String newTag) async {
+    final oldNorm = VaultKey.normalizeTag(oldTag);
+    final newNorm = VaultKey.normalizeTag(newTag);
+    if (oldNorm == null || newNorm == null || oldNorm == newNorm) return null;
+
+    final oldLower = oldNorm.toLowerCase();
+    final newLower = newNorm.toLowerCase();
+
+    var changed = false;
+    final currentKnown = _knownTags.toList();
+    final nextKnown = _replaceTagInList(currentKnown, oldLower, newLower, newNorm);
+    if (!nextKnown.any((t) => t == newNorm)) {
+      nextKnown.add(newNorm);
+    }
+    if (!_listEquals(nextKnown, currentKnown)) {
+      _knownTags
+        ..clear()
+        ..addAll(nextKnown);
+      changed = true;
+    }
+
+    for (final v in [..._vaults]) {
+      if (v.tags.any((t) => t.toLowerCase() == oldLower)) {
+        final nextTags = _replaceTagInList(v.tags, oldLower, newLower, newNorm);
+        await setTags(v, nextTags);
+        changed = true;
+      }
+    }
+
+    for (final entry in _subVaultsMap.entries) {
+      final list = entry.value;
+      var subChanged = false;
+      final newList = <VaultKey>[];
+      for (final child in list) {
+        if (child.tags.any((t) => t.toLowerCase() == oldLower)) {
+          final nextTags = _replaceTagInList(
+            child.tags,
+            oldLower,
+            newLower,
+            newNorm,
+          );
+          newList.add(child.copyWith(tags: nextTags));
+          subChanged = true;
+        } else {
+          newList.add(child);
+        }
+      }
+      if (subChanged) {
+        _subVaultsMap[entry.key] = newList;
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      await _store.saveKnownTags(_knownTags);
+      notifyListeners();
+    }
+    return newNorm;
+  }
+
+  static List<String> _replaceTagInList(
+    List<String> tags,
+    String oldLower,
+    String newLower,
+    String newTag,
+  ) {
+    final result = <String>[];
+    var inserted = false;
+    for (final t in tags) {
+      final lower = t.toLowerCase();
+      if (lower == oldLower || lower == newLower) {
+        if (!inserted) {
+          result.add(newTag);
+          inserted = true;
+        }
+      } else {
+        result.add(t);
+      }
+    }
+    return result;
+  }
+
+  static bool _listEquals(List<String> a, List<String> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
   Future<void> _change(
     VaultKey key,
     VaultKey Function(VaultKey current) update,

@@ -73,6 +73,21 @@
   },
   "deleteTagConfirm": "The tag will be removed from the list and unassigned from all items.",
   "deleteTagAction": "Delete tag",
+  "renameTagAction": "Rename tag",
+  "renameTagTitle": "Rename tag #{tag}",
+  "@renameTagTitle": {
+    "placeholders": {
+      "tag": { "type": "String" }
+    }
+  },
+  "renameTagHint": "New tag name",
+  "tagRenamed": "Tag #{oldTag} renamed to #{newTag}",
+  "@tagRenamed": {
+    "placeholders": {
+      "oldTag": { "type": "String" },
+      "newTag": { "type": "String" }
+    }
+  },
   "tagDeleted": "Tag #{tag} deleted",
   "@tagDeleted": {
     "placeholders": {
