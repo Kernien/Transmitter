@@ -168,6 +168,7 @@ class _ManageTagsDialogState extends State<ManageTagsDialog> {
                     child: TextField(
                       controller: _textController,
                       focusNode: _focusNode,
+                      autofocus: true,
                       decoration: InputDecoration(
                         labelText: l.tagHint,
                         prefixText: '#',

@@ -38,6 +38,11 @@ void main() {
     await tester.tap(find.text('Открыть'));
     await tester.pumpAndSettle();
 
+    // Поле ввода нового тега сразу активно (в фокусе) без дополнительного клика
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.autofocus, isTrue);
+    expect(field.focusNode?.hasPrimaryFocus, isTrue);
+
     // Начальный тег виден
     expect(find.text('#Работа'), findsOneWidget);
     // Доступные теги, которых нет в начальных
