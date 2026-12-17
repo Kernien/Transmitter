@@ -27,6 +27,7 @@ import '../../data/sub_vault_store.dart';
 import '../../domain/post.dart';
 import '../vaults/manage_tags_dialog.dart';
 import '../vaults/sub_vaults_screen.dart';
+import '../vaults/vault_icon.dart';
 import '../vaults/vaults_controller.dart';
 import '../vaults/vaults_screen.dart' show kWideScreenBreakpoint;
 import 'feed_controller.dart';
@@ -216,6 +217,7 @@ class _FeedViewState extends State<_FeedView> {
   final _searchController = TextEditingController();
   String? _selectedTag;
   StreamSubscription? _p2pSub;
+  List<VaultKey> _subVaults = const [];
 
   @override
   void initState() {
@@ -228,6 +230,44 @@ class _FeedViewState extends State<_FeedView> {
       _p2pSub = p2pEngine.onBoardSynced.listen((_) {
         if (mounted) context.read<FeedController>().refresh();
       });
+    }
+    _initSubVaults();
+  }
+
+  @override
+  void didUpdateWidget(covariant _FeedView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.boardKey != widget.boardKey) {
+      _initSubVaults();
+    }
+  }
+
+  void _initSubVaults() {
+    final key = widget.boardKey;
+    if (key is! VaultKey) {
+      _subVaults = const [];
+      return;
+    }
+    try {
+      final SubVaultsRemote remote = context.read<VaultSessionFactory>();
+      _subVaults = remote.cachedSubVaults(key) ?? const [];
+    } catch (_) {
+      _subVaults = const [];
+    }
+    unawaited(_loadSubVaults());
+  }
+
+  Future<void> _loadSubVaults() async {
+    final key = widget.boardKey;
+    if (key is! VaultKey) return;
+    try {
+      final SubVaultsRemote remote = context.read<VaultSessionFactory>();
+      final children = await remote.listSubVaults(key);
+      if (!mounted) return;
+      setState(() => _subVaults = children);
+      context.read<VaultsController?>()?.rememberSubVaults(key, children);
+    } catch (_) {
+      // Если доска недоступна или в тесте используется заглушка — не мешаем ленте.
     }
   }
 
@@ -311,6 +351,8 @@ class _FeedViewState extends State<_FeedView> {
               viewMode: _viewMode,
               searchQuery: _searchQuery,
               selectedTag: _selectedTag,
+              subVaults: _subVaults,
+              onOpenSubVault: (child) => _openSubVault(context, child),
               onSelectTag: (tag) => setState(() => _selectedTag = tag),
               onModeChanged: (mode) => setState(() => _viewMode = mode),
             ),
@@ -320,10 +362,20 @@ class _FeedViewState extends State<_FeedView> {
     );
   }
 
-  void _openSubVaults(BuildContext context, VaultKey key) {
+  Future<void> _openSubVault(BuildContext context, VaultKey child) async {
+    final path = [...widget.parentPath, widget.title];
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => FeedScreen.vault(child, parentPath: path),
+      ),
+    );
+    if (mounted) unawaited(_loadSubVaults());
+  }
+
+  Future<void> _openSubVaults(BuildContext context, VaultKey key) async {
     final SubVaultsRemote remote = context.read<VaultSessionFactory>();
     final path = [...widget.parentPath, widget.title];
-    Navigator.of(context).push(
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => SubVaultsScreen(
           parent: key,
@@ -333,6 +385,7 @@ class _FeedViewState extends State<_FeedView> {
         ),
       ),
     );
+    if (mounted) unawaited(_loadSubVaults());
   }
 
   AppBar _normalAppBar(BuildContext context) {
@@ -642,6 +695,8 @@ class _FeedBody extends StatelessWidget {
     required this.viewMode,
     required this.searchQuery,
     this.selectedTag,
+    required this.subVaults,
+    required this.onOpenSubVault,
     required this.onSelectTag,
     required this.onModeChanged,
   });
@@ -649,14 +704,27 @@ class _FeedBody extends StatelessWidget {
   final _ViewMode viewMode;
   final String searchQuery;
   final String? selectedTag;
+  final List<VaultKey> subVaults;
+  final ValueChanged<VaultKey> onOpenSubVault;
   final ValueChanged<String?> onSelectTag;
   final ValueChanged<_ViewMode> onModeChanged;
+
+  List<VaultKey> _filteredSubVaults() {
+    if (subVaults.isEmpty) return const [];
+    return subVaults.where((child) {
+      if (selectedTag != null && !child.tags.contains(selectedTag)) return false;
+      if (searchQuery.isEmpty) return true;
+      if (child.label.toLowerCase().contains(searchQuery)) return true;
+      return child.tags.any((t) => t.toLowerCase().contains(searchQuery));
+    }).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
     final feed = context.watch<FeedController>();
     final posts = feed.posts;
     final l = context.l10n;
+    final visibleSubVaults = _filteredSubVaults();
 
     return Column(
       children: [
@@ -756,6 +824,11 @@ class _FeedBody extends StatelessWidget {
               ),
             ),
           ),
+        if (viewMode == _ViewMode.feed && visibleSubVaults.isNotEmpty)
+          _SubVaultsStrip(
+            subVaults: visibleSubVaults,
+            onOpenSubVault: onOpenSubVault,
+          ),
         if (viewMode == _ViewMode.feed &&
             searchQuery.isEmpty &&
             feed.pinnedPosts.isNotEmpty)
@@ -766,6 +839,8 @@ class _FeedBody extends StatelessWidget {
                   feed: feed,
                   searchQuery: searchQuery,
                   selectedTag: selectedTag,
+                  subVaults: visibleSubVaults,
+                  onOpenSubVault: onOpenSubVault,
                 )
               : _buildFeedList(context, feed, posts, l),
         ),
@@ -994,16 +1069,72 @@ enum FileSortMode {
   type,
 }
 
+/// Горизонтальная полоса подпапок (поддосок) над лентой постов.
+class _SubVaultsStrip extends StatelessWidget {
+  const _SubVaultsStrip({
+    required this.subVaults,
+    required this.onOpenSubVault,
+  });
+
+  final List<VaultKey> subVaults;
+  final ValueChanged<VaultKey> onOpenSubVault;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l = context.l10n;
+    return SizedBox(
+      height: 40,
+      child: HorizontalWheelScroll(
+        builder: (_, scrollController) => ListView.separated(
+          controller: scrollController,
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+          itemCount: subVaults.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 6),
+          itemBuilder: (context, index) {
+            final child = subVaults[index];
+            final title = child.label.isEmpty
+                ? l.vaultFallbackTitle
+                : child.label;
+            return ActionChip(
+              avatar: child.icon != null && child.icon!.isNotEmpty
+                  ? VaultIcon.buildWidget(
+                      child.icon,
+                      isEncrypted: child.isEncrypted,
+                      size: 16,
+                      color: theme.colorScheme.primary,
+                    )
+                  : Icon(
+                      Icons.folder_outlined,
+                      size: 16,
+                      color: theme.colorScheme.primary,
+                    ),
+              label: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+              visualDensity: VisualDensity.compact,
+              onPressed: () => onOpenSubVault(child),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
 class _FilesListView extends StatefulWidget {
   const _FilesListView({
     required this.feed,
     required this.searchQuery,
     this.selectedTag,
+    this.subVaults = const [],
+    required this.onOpenSubVault,
   });
 
   final FeedController feed;
   final String searchQuery;
   final String? selectedTag;
+  final List<VaultKey> subVaults;
+  final ValueChanged<VaultKey> onOpenSubVault;
 
   @override
   State<_FilesListView> createState() => _FilesListViewState();
@@ -1076,7 +1207,8 @@ class _FilesListViewState extends State<_FilesListView> {
       }
     }
 
-    if (allItems.isEmpty) {
+    final subVaults = widget.subVaults;
+    if (allItems.isEmpty && subVaults.isEmpty) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -1103,7 +1235,7 @@ class _FilesListViewState extends State<_FilesListView> {
       return false;
     }).toList();
 
-    if (filtered.isEmpty) {
+    if (filtered.isEmpty && subVaults.isEmpty) {
       if (q.isNotEmpty || tagFilter != null) {
         return EmptyStateView(
           icon: Icons.search_off_outlined,
@@ -1192,6 +1324,12 @@ class _FilesListViewState extends State<_FilesListView> {
       ),
     );
 
+    final headerCount = subVaults.isEmpty
+        ? '${l.filesTab}: ${items.length}'
+        : items.isEmpty
+        ? '${l.subVaults}: ${subVaults.length}'
+        : '${l.subVaults}: ${subVaults.length} · ${l.filesTab}: ${items.length}';
+
     return Column(
       children: [
         Padding(
@@ -1199,13 +1337,13 @@ class _FilesListViewState extends State<_FilesListView> {
           child: Row(
             children: [
               Text(
-                '${l.filesTab}: ${items.length}',
+                headerCount,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.outline,
                 ),
               ),
               const Spacer(),
-              sortButton,
+              if (items.isNotEmpty) sortButton,
             ],
           ),
         ),
@@ -1213,10 +1351,43 @@ class _FilesListViewState extends State<_FilesListView> {
         Expanded(
           child: ListView.separated(
             padding: const EdgeInsets.fromLTRB(0, 4, 0, 80),
-            itemCount: items.length,
+            itemCount: subVaults.length + items.length,
             separatorBuilder: (_, _) => const Divider(height: 1),
             itemBuilder: (context, index) {
-              final item = items[index];
+              if (index < subVaults.length) {
+                final child = subVaults[index];
+                final title = child.label.isEmpty
+                    ? l.vaultFallbackTitle
+                    : child.label;
+                return ListTile(
+                  leading: child.icon != null && child.icon!.isNotEmpty
+                      ? VaultIcon.buildWidget(
+                          child.icon,
+                          isEncrypted: child.isEncrypted,
+                          size: 24,
+                          color: theme.colorScheme.primary,
+                        )
+                      : Icon(
+                          Icons.folder,
+                          color: theme.colorScheme.primary,
+                        ),
+                  title: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  subtitle: Text(
+                    child.tags.isEmpty
+                        ? l.subVaults
+                        : child.tags.map((t) => '#$t').join(' '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => widget.onOpenSubVault(child),
+                );
+              }
+              final item = items[index - subVaults.length];
               final post = item.post;
               final isPending = post.id.startsWith('pending_');
 
