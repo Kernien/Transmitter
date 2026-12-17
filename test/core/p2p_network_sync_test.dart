@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:transmitter/core/p2p/p2p_discovery_io.dart';
 import 'package:transmitter/core/p2p/p2p_protocol.dart';
 import 'package:transmitter/core/p2p/p2p_sync_engine.dart';
 import 'package:transmitter/core/p2p/platform_p2p_sync.dart';
@@ -286,6 +287,37 @@ void main() {
 
       final postsAtB = await storageB.listFiles('$folder/posts');
       expect(postsAtB.map((e) => e.name), contains('from_a.post'));
+    });
+
+    test('IoP2pDiscoveryService привязывается к указанному UDP-порту без ошибки reusePort', () async {
+      // Находим свободный UDP-порт и передаём его явно
+      final probe = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
+      final testPort = probe.port;
+      probe.close();
+
+      final discovery = IoP2pDiscoveryService(
+        peerId: 'peer_disc_test',
+        discoveryPort: testPort,
+      );
+      addTearDown(discovery.dispose);
+
+      await discovery.start(tcpPort: 50000);
+      expect(discovery.boundPort, testPort);
+    });
+
+    test('computeBroadcastTargets добавляет направленные broadcast-адреса подсетей', () {
+      final targets = IoP2pDiscoveryService.computeBroadcastTargets([
+        InternetAddress('127.0.0.1'), // loopback — игнорируем
+        InternetAddress('192.168.31.10'), // LAN/Wi-Fi
+        InternetAddress('192.168.31.25'), // та же подсеть — дедуплицируется
+        InternetAddress('10.8.0.2'), // VPN / вторая подсеть
+        InternetAddress('::1'), // IPv6 — игнорируем
+      ]);
+
+      expect(
+        targets.map((a) => a.address).toList(),
+        ['255.255.255.255', '192.168.31.255', '10.8.0.255'],
+      );
     });
   });
 }

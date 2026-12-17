@@ -19,6 +19,8 @@ class IoP2pDiscoveryService {
 
   RawDatagramSocket? _socket;
   Timer? _beaconTimer;
+  List<InternetAddress> _broadcastTargets = [InternetAddress('255.255.255.255')];
+  DateTime? _lastTargetsRefresh;
 
   /// Активные хэши досок этого устройства для анонса.
   final Set<String> _advertisedHashes = {};
@@ -28,6 +30,10 @@ class IoP2pDiscoveryService {
 
   Stream<DiscoveredPeer> get onPeerDiscovered => _peerController.stream;
 
+  /// Фактический UDP-порт, на котором слушает сокет обнаружения.
+  @visibleForTesting
+  int get boundPort => _socket?.port ?? 0;
+
   int _tcpPort = 0;
 
   /// Запускает прослушивание сети и периодическую рассылку маяков.
@@ -35,32 +41,101 @@ class IoP2pDiscoveryService {
     _tcpPort = tcpPort;
     await stop();
 
-    try {
-      _socket = await RawDatagramSocket.bind(
-        InternetAddress.anyIPv4,
-        discoveryPort,
-        reuseAddress: true,
-        reusePort: true,
-      );
-    } catch (_) {
-      // Если основной порт нельзя переиспользовать, слушаем на свободном порту
-      try {
-        _socket = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
-      } catch (e) {
-        debugPrint('Failed to bind UDP discovery socket: $e');
-        return;
-      }
-    }
+    _socket = await _bindSocket();
+    if (_socket == null) return;
 
     _socket?.broadcastEnabled = true;
     _socket?.listen(_onSocketData);
 
+    await _refreshBroadcastTargets();
+
     // Периодический маяк каждые 3 секунды
     _beaconTimer = Timer.periodic(
       const Duration(seconds: 3),
-      (_) => broadcastBeacon(),
+      (_) => _tickBeacon(),
     );
     broadcastBeacon();
+  }
+
+  Future<RawDatagramSocket?> _bindSocket() async {
+    // На Windows reusePort не поддерживается Dart — при передаче true сокет
+    // выбрасывал исключение и откатывался на случайный порт 0.
+    if (!Platform.isWindows) {
+      try {
+        return await RawDatagramSocket.bind(
+          InternetAddress.anyIPv4,
+          discoveryPort,
+          reuseAddress: true,
+          reusePort: true,
+        );
+      } catch (_) {}
+    }
+
+    try {
+      return await RawDatagramSocket.bind(
+        InternetAddress.anyIPv4,
+        discoveryPort,
+        reuseAddress: true,
+      );
+    } catch (_) {
+      // Если основной порт занят, слушаем на свободном порту
+      try {
+        return await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
+      } catch (e) {
+        debugPrint('Failed to bind UDP discovery socket: $e');
+        return null;
+      }
+    }
+  }
+
+  void _tickBeacon() {
+    final now = DateTime.now();
+    final last = _lastTargetsRefresh;
+    if (last == null || now.difference(last).inSeconds >= 15) {
+      unawaited(_refreshBroadcastTargets().then((_) => broadcastBeacon()));
+    } else {
+      broadcastBeacon();
+    }
+  }
+
+  Future<void> _refreshBroadcastTargets() async {
+    try {
+      final interfaces = await NetworkInterface.list(
+        type: InternetAddressType.IPv4,
+        includeLoopback: false,
+      );
+      final localAddresses = <InternetAddress>[
+        for (final iface in interfaces) ...iface.addresses,
+      ];
+      _broadcastTargets = computeBroadcastTargets(localAddresses);
+      _lastTargetsRefresh = DateTime.now();
+    } catch (e) {
+      debugPrint('Failed to list network interfaces for P2P broadcast: $e');
+      _broadcastTargets = [InternetAddress('255.255.255.255')];
+    }
+  }
+
+  /// Вычисляет список адресов для UDP-рассылки маяков: общий `255.255.255.255`
+  /// и направленные broadcast-адреса `/24` (`a.b.c.255`) для всех локальных
+  /// IPv4-интерфейсов. Это позволяет маякам уходить в физическую Wi-Fi/LAN
+  /// подсеть даже при активном VPN (с разрешённым доступом к локальной сети).
+  @visibleForTesting
+  static List<InternetAddress> computeBroadcastTargets(
+    Iterable<InternetAddress> localAddresses,
+  ) {
+    final seen = <String>{'255.255.255.255'};
+    final targets = <InternetAddress>[InternetAddress('255.255.255.255')];
+
+    for (final addr in localAddresses) {
+      if (addr.type != InternetAddressType.IPv4 || addr.isLoopback) continue;
+      final octets = addr.rawAddress;
+      if (octets.length != 4) continue;
+      final directed = '${octets[0]}.${octets[1]}.${octets[2]}.255';
+      if (seen.add(directed)) {
+        targets.add(InternetAddress(directed));
+      }
+    }
+    return targets;
   }
 
   /// Обновляет список зарегистрированных досок для поиска.
@@ -72,7 +147,7 @@ class IoP2pDiscoveryService {
     }
   }
 
-  /// Отправляет одиночный широковещательный маяк.
+  /// Отправляет одиночный широковещательный маяк по всем локальным подсетям.
   void broadcastBeacon() {
     final socket = _socket;
     if (socket == null || _advertisedHashes.isEmpty || _tcpPort == 0) return;
@@ -86,14 +161,14 @@ class IoP2pDiscoveryService {
     });
 
     final bytes = utf8.encode(message);
-    try {
-      socket.send(
-        bytes,
-        InternetAddress('255.255.255.255'),
-        discoveryPort,
-      );
-    } catch (e) {
-      debugPrint('UDP broadcast beacon error: $e');
+    for (final target in _broadcastTargets) {
+      try {
+        socket.send(bytes, target, discoveryPort);
+      } catch (e) {
+        // Ошибка отправки в один интерфейс (например, TUN-адаптер VPN) не
+        // должна мешать отправке в остальные локальные подсети.
+        debugPrint('UDP broadcast beacon error ($target): $e');
+      }
     }
   }
 
