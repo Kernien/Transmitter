@@ -396,16 +396,20 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Пока тегов нет — панель чипов скрыта
+    // Пока тегов у досок нет — панель чипов скрыта, даже если есть теги файлов/постов
+    vaults.registerTags(['ТолькоФайл']);
+    await tester.pumpAndSettle();
     expect(find.byType(FilterChip), findsNothing);
+    expect(find.text('#ТолькоФайл'), findsNothing);
 
     // Добавляем тег первой базе
     final work = vaults.vaults.firstWhere((v) => v.label == 'Работа');
     await vaults.setTags(work, ['Важное']);
     await tester.pumpAndSettle();
 
-    // Появился бейдж на карточке и панель фильтрации
+    // Появился бейдж на карточке и панель фильтрации (тег файла сюда не попадает)
     expect(find.text('#Важное'), findsNWidgets(2)); // один в чипе фильтра, один в карточке
+    expect(find.text('#ТолькоФайл'), findsNothing);
     expect(find.text('Все'), findsOneWidget);
 
     // Нажимаем чип '#Важное' — отображается только база 'Работа'

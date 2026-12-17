@@ -179,15 +179,20 @@ class _VaultsScreenState extends State<VaultsScreen> {
     final isWide = MediaQuery.sizeOf(context).width >= kWideScreenBreakpoint;
     final selected = isWide ? _resolveSelected(vaults, boards) : null;
 
-    final allTags = controller.allTags;
+    final q = _searchQuery.trim().toLowerCase();
+    final baseVaults = q.isEmpty ? controller.rootVaults : vaults;
+
+    // В области над списком досок показываем только теги, которыми реально
+    // помечены видимые доски (чтобы выбор любого тега не давал пустой список).
+    final allTags = <String>{
+      for (final v in baseVaults) ...v.tags,
+    }.toList()
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
     if (_selectedTag != null && !allTags.contains(_selectedTag)) {
       _selectedTag = null;
     }
 
-    final q = _searchQuery.trim().toLowerCase();
     final tagFilter = _selectedTag;
-
-    final baseVaults = q.isEmpty ? controller.rootVaults : vaults;
     final filteredVaults = baseVaults.where((v) {
       if (tagFilter != null && !v.tags.contains(tagFilter)) {
         return false;
