@@ -60,6 +60,7 @@ class FakeFileTransferService implements FileTransferService {
     required String folderName,
     required List<FolderEntry> entries,
     required Future<Uint8List> Function(Attachment) getFileBytes,
+    FileConflictResolver? onConflict,
   }) async {
     if (!saveFolderAccepted) return false;
     savedFolders.add((folderName, entries));

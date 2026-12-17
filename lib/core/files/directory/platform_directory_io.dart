@@ -72,10 +72,82 @@ Future<bool> saveFolderToDirectory({
   required String folderName,
   required List<FolderEntry> entries,
   required Future<Uint8List> Function(Attachment) getFileBytes,
+  FileConflictResolver? onConflict,
 }) async {
   final baseDir = Directory(
     '$targetPath/$folderName'.replaceAll('/', Platform.pathSeparator),
   );
+
+  // Сначала определяем, какие файлы уже существуют на диске, чтобы
+  // запросить разрешение конфликтов последовательно до начала скачивания.
+  final entryPaths = <String>[
+    for (final entry in entries)
+      '${baseDir.path}/${entry.relativePath}'
+          .replaceAll('/', Platform.pathSeparator),
+  ];
+
+  final conflictIndices = <int>[];
+  if (await baseDir.exists()) {
+    for (var i = 0; i < entryPaths.length; i++) {
+      if (await File(entryPaths[i]).exists()) {
+        conflictIndices.add(i);
+      }
+    }
+  }
+
+  final tasks = <({FolderEntry entry, String targetPath})>[];
+  final reservedPaths = <String>{};
+  final conflictSet = conflictIndices.toSet();
+  var remainingConflicts = conflictIndices.length;
+  FileConflictAction? rememberedAction;
+
+  for (var i = 0; i < entries.length; i++) {
+    final entry = entries[i];
+    final originalPath = entryPaths[i];
+    if (!conflictSet.contains(i)) {
+      tasks.add((entry: entry, targetPath: originalPath));
+      reservedPaths.add(originalPath);
+      continue;
+    }
+
+    FileConflictAction action;
+    if (rememberedAction != null) {
+      action = rememberedAction;
+    } else if (onConflict != null) {
+      final resolution = await onConflict(
+        FileConflictInfo(
+          folderName: folderName,
+          relativePath: entry.relativePath,
+          remainingConflicts: remainingConflicts,
+        ),
+      );
+      action = resolution.action;
+      if (resolution.applyToAll && action != FileConflictAction.cancel) {
+        rememberedAction = action;
+      }
+    } else {
+      action = FileConflictAction.replace;
+    }
+    remainingConflicts--;
+
+    switch (action) {
+      case FileConflictAction.cancel:
+        return false;
+      case FileConflictAction.skip:
+        continue;
+      case FileConflictAction.replace:
+        tasks.add((entry: entry, targetPath: originalPath));
+        reservedPaths.add(originalPath);
+      case FileConflictAction.rename:
+        final renamed = uniqueFilePath(
+          originalPath,
+          exists: (p) => reservedPaths.contains(p) || File(p).existsSync(),
+        );
+        tasks.add((entry: entry, targetPath: renamed));
+        reservedPaths.add(renamed);
+    }
+  }
+
   if (!await baseDir.exists()) {
     await baseDir.create(recursive: true);
   }
@@ -89,17 +161,15 @@ Future<bool> saveFolderToDirectory({
     while (true) {
       if (firstError != null) return;
       final index = nextIndex++;
-      if (index >= entries.length) return;
-      final entry = entries[index];
+      if (index >= tasks.length) return;
+      final task = tasks[index];
       try {
-        final filePath = '${baseDir.path}/${entry.relativePath}'
-            .replaceAll('/', Platform.pathSeparator);
-        final file = File(filePath);
+        final file = File(task.targetPath);
         final parent = file.parent;
         if (!await parent.exists()) {
           await parent.create(recursive: true);
         }
-        final bytes = await getFileBytes(entry.toAttachment());
+        final bytes = await getFileBytes(task.entry.toAttachment());
         await file.writeAsBytes(bytes, flush: true);
       } on Object catch (e, st) {
         if (firstError == null) {
@@ -112,7 +182,7 @@ Future<bool> saveFolderToDirectory({
   }
 
   final workerCount =
-      entries.length < maxConcurrency ? entries.length : maxConcurrency;
+      tasks.length < maxConcurrency ? tasks.length : maxConcurrency;
   if (workerCount > 0) {
     await Future.wait([for (var w = 0; w < workerCount; w++) worker()]);
   }
@@ -121,4 +191,21 @@ Future<bool> saveFolderToDirectory({
     Error.throwWithStackTrace(firstError!, firstStack!);
   }
   return true;
+}
+
+/// Подбирает свободный путь файла рядом с [path]: `doc.pdf` → `doc (2).pdf`.
+String uniqueFilePath(String path, {required bool Function(String) exists}) {
+  if (!exists(path)) return path;
+  final sep = Platform.pathSeparator;
+  final sepIndex = path.lastIndexOf(sep);
+  final dir = sepIndex >= 0 ? path.substring(0, sepIndex + 1) : '';
+  final name = sepIndex >= 0 ? path.substring(sepIndex + 1) : path;
+  final dot = name.lastIndexOf('.');
+  final hasExt = dot > 0;
+  final stem = hasExt ? name.substring(0, dot) : name;
+  final ext = hasExt ? name.substring(dot) : '';
+  for (var n = 2; ; n++) {
+    final candidate = '$dir$stem ($n)$ext';
+    if (!exists(candidate)) return candidate;
+  }
 }

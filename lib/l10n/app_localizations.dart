@@ -956,6 +956,42 @@ abstract class AppLocalizations {
   /// **'Save folder'**
   String get saveFolder;
 
+  /// No description provided for @fileConflictTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'File already exists'**
+  String get fileConflictTitle;
+
+  /// No description provided for @fileConflictMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This file already exists in folder “{folder}”. What would you like to do?'**
+  String fileConflictMessage(String folder);
+
+  /// No description provided for @fileConflictApplyAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply to all remaining ({count})'**
+  String fileConflictApplyAll(int count);
+
+  /// No description provided for @fileConflictReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get fileConflictReplace;
+
+  /// No description provided for @fileConflictSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get fileConflictSkip;
+
+  /// No description provided for @fileConflictRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep both (rename)'**
+  String get fileConflictRename;
+
   /// No description provided for @savedFolder.
   ///
   /// In en, this message translates to:

@@ -16,4 +16,5 @@ Future<bool> saveFolderToDirectory({
   required String folderName,
   required List<FolderEntry> entries,
   required Future<Uint8List> Function(Attachment) getFileBytes,
+  FileConflictResolver? onConflict,
 }) async => false;

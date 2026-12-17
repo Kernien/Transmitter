@@ -129,9 +129,56 @@ abstract interface class FileTransferService {
   /// Сохраняет папку на диск: на компьютере запрашивает целевой каталог и
   /// воссоздаёт структуру подпапок и файлов; в браузере или при отсутствии
   /// прямого доступа к ФС скачивает в виде архива .zip.
+  ///
+  /// Если в целевой папке уже есть файлы с такими же именами, вызывает
+  /// [onConflict] для выбора действия (заменить, пропустить, переименовать
+  /// или отменить).
   Future<bool> saveFolder({
     required String folderName,
     required List<FolderEntry> entries,
     required Future<Uint8List> Function(Attachment) getFileBytes,
+    FileConflictResolver? onConflict,
   });
 }
+
+/// Действие при совпадении имени файла в целевой папке на диске.
+enum FileConflictAction {
+  /// Перезаписать существующий файл.
+  replace,
+
+  /// Пропустить файл (оставить существующий на диске).
+  skip,
+
+  /// Сохранить под свободным именем (`name (2).ext`).
+  rename,
+
+  /// Отменить сохранение всей папки.
+  cancel,
+}
+
+/// Решение пользователя по конфликтующему файлу.
+class FileConflictResolution {
+  const FileConflictResolution(this.action, {this.applyToAll = false});
+
+  final FileConflictAction action;
+
+  /// Применить это действие ко всем оставшимся конфликтующим файлам.
+  final bool applyToAll;
+}
+
+/// Сведения о конфликтующем файле при сохранении папки на диск.
+class FileConflictInfo {
+  const FileConflictInfo({
+    required this.folderName,
+    required this.relativePath,
+    required this.remainingConflicts,
+  });
+
+  final String folderName;
+  final String relativePath;
+  final int remainingConflicts;
+}
+
+/// Запрос действия при совпадении имени файла на диске.
+typedef FileConflictResolver =
+    Future<FileConflictResolution> Function(FileConflictInfo conflict);

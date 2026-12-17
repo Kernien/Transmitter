@@ -164,6 +164,22 @@
   "attachFolderTooltip": "Прикрепить папку (файлы до {limit})",
   "attachFolderTooltipUnlimited": "Прикрепить папку",
   "saveFolder": "Сохранить папку",
+  "fileConflictTitle": "Файл уже существует",
+  "fileConflictMessage": "В папке «{folder}» уже есть этот файл. Что сделать?",
+  "@fileConflictMessage": {
+    "placeholders": {
+      "folder": { "type": "String" }
+    }
+  },
+  "fileConflictApplyAll": "Применить ко всем оставшимся ({count})",
+  "@fileConflictApplyAll": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "fileConflictReplace": "Заменить",
+  "fileConflictSkip": "Пропустить",
+  "fileConflictRename": "Переименовать",
   "savedFolder": "Папка «{name}» сохранена",
   "openFolder": "Открыть папку",
   "folderFilesCount": "{count, plural, =1{1 файл} few{{count} файла} other{{count} файлов}}",

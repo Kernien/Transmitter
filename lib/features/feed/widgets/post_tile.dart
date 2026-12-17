@@ -10,6 +10,7 @@ import '../../vaults/manage_tags_dialog.dart';
 import '../attachment_previews.dart';
 import '../feed_controller.dart';
 import '../folder_viewer_screen.dart';
+import 'folder_conflict_dialog.dart';
 import '../image_viewer_screen.dart';
 import '../media_player_screen.dart';
 import '../text_viewer_screen.dart';
@@ -491,7 +492,10 @@ class PostTile extends StatelessWidget {
     final l = context.l10n;
     final folder = post.folder;
     if (folder == null) return;
-    if (await context.read<FeedController>().saveFolder(post)) {
+    if (await context.read<FeedController>().saveFolder(
+      post,
+      onConflict: (info) => showFolderConflictDialog(context, info),
+    )) {
       messenger.showSnackBar(
         SnackBar(content: Text(l.savedFolder(folder.name))),
       );

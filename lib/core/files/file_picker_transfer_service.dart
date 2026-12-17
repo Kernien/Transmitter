@@ -167,6 +167,7 @@ class FilePickerTransferService implements FileTransferService {
     required String folderName,
     required List<FolderEntry> entries,
     required Future<Uint8List> Function(Attachment) getFileBytes,
+    FileConflictResolver? onConflict,
   }) async {
     if (platform_dir.isDirectorySupported) {
       final targetPath = await FilePicker.getDirectoryPath(
@@ -178,6 +179,7 @@ class FilePickerTransferService implements FileTransferService {
         folderName: folderName,
         entries: entries,
         getFileBytes: getFileBytes,
+        onConflict: onConflict,
       );
     }
 

@@ -7,6 +7,7 @@ import '../../app/widgets/empty_state_view.dart';
 import '../../domain/post.dart';
 import '../vaults/manage_tags_dialog.dart';
 import 'feed_controller.dart';
+import 'widgets/folder_conflict_dialog.dart';
 import 'image_viewer_screen.dart';
 import 'media_player_screen.dart';
 import 'text_viewer_screen.dart';
@@ -1295,7 +1296,10 @@ class _FolderViewerScreenState extends State<FolderViewerScreen> {
   Future<void> _saveWholeFolder(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
     final l = context.l10n;
-    final saved = await widget.feed.saveFolder(_currentPost);
+    final saved = await widget.feed.saveFolder(
+      _currentPost,
+      onConflict: (info) => showFolderConflictDialog(context, info),
+    );
     if (saved && mounted) {
       messenger.showSnackBar(
         SnackBar(content: Text(l.savedFolder(folder.name))),

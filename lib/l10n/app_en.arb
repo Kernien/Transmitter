@@ -189,6 +189,22 @@
   "@attachFolderTooltip": { "placeholders": { "limit": { "type": "String" } } },
   "attachFolderTooltipUnlimited": "Attach a folder",
   "saveFolder": "Save folder",
+  "fileConflictTitle": "File already exists",
+  "fileConflictMessage": "This file already exists in folder “{folder}”. What would you like to do?",
+  "@fileConflictMessage": {
+    "placeholders": {
+      "folder": { "type": "String" }
+    }
+  },
+  "fileConflictApplyAll": "Apply to all remaining ({count})",
+  "@fileConflictApplyAll": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "fileConflictReplace": "Replace",
+  "fileConflictSkip": "Skip",
+  "fileConflictRename": "Keep both (rename)",
   "savedFolder": "Folder saved: {name}",
   "@savedFolder": { "placeholders": { "name": { "type": "String" } } },
   "openFolder": "Open folder",

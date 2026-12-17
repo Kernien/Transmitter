@@ -35,6 +35,7 @@ import 'media_player_screen.dart';
 import 'selection_exporter.dart';
 import 'text_viewer_screen.dart';
 import 'widgets/compose_bar.dart';
+import 'widgets/folder_conflict_dialog.dart';
 import 'widgets/post_tile.dart';
 
 enum _ViewMode { feed, files }
@@ -1445,7 +1446,10 @@ class _FilesListViewState extends State<_FilesListView> {
     switch (action) {
       case _FileItemAction.save:
         if (item.isFolder) {
-          if (await feed.saveFolder(item.post)) {
+          if (await feed.saveFolder(
+            item.post,
+            onConflict: (info) => showFolderConflictDialog(context, info),
+          )) {
             messenger.showSnackBar(
               SnackBar(content: Text(l.savedFolder(item.name))),
             );

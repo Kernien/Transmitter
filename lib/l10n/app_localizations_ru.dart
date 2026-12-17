@@ -520,6 +520,28 @@ class AppLocalizationsRu extends AppLocalizations {
   String get saveFolder => 'Сохранить папку';
 
   @override
+  String get fileConflictTitle => 'Файл уже существует';
+
+  @override
+  String fileConflictMessage(String folder) {
+    return 'В папке «$folder» уже есть этот файл. Что сделать?';
+  }
+
+  @override
+  String fileConflictApplyAll(int count) {
+    return 'Применить ко всем оставшимся ($count)';
+  }
+
+  @override
+  String get fileConflictReplace => 'Заменить';
+
+  @override
+  String get fileConflictSkip => 'Пропустить';
+
+  @override
+  String get fileConflictRename => 'Переименовать';
+
+  @override
   String savedFolder(String name) {
     return 'Папка «$name» сохранена';
   }

@@ -518,6 +518,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get saveFolder => 'Save folder';
 
   @override
+  String get fileConflictTitle => 'File already exists';
+
+  @override
+  String fileConflictMessage(String folder) {
+    return 'This file already exists in folder “$folder”. What would you like to do?';
+  }
+
+  @override
+  String fileConflictApplyAll(int count) {
+    return 'Apply to all remaining ($count)';
+  }
+
+  @override
+  String get fileConflictReplace => 'Replace';
+
+  @override
+  String get fileConflictSkip => 'Skip';
+
+  @override
+  String get fileConflictRename => 'Keep both (rename)';
+
+  @override
   String savedFolder(String name) {
     return 'Folder saved: $name';
   }

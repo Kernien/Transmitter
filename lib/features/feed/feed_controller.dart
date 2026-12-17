@@ -853,7 +853,10 @@ class FeedController extends ChangeNotifier {
 
   /// Скачивает и расшифровывает все файлы папки, сохраняя структуру каталогов на диск
   /// (или единым zip-архивом в вебе).
-  Future<bool> saveFolder(Post post) async {
+  Future<bool> saveFolder(
+    Post post, {
+    FileConflictResolver? onConflict,
+  }) async {
     final folder = post.folder;
     if (folder == null || _saving.contains(post.id)) return false;
     _saving.add(post.id);
@@ -876,6 +879,7 @@ class FeedController extends ChangeNotifier {
       final saved = await _files.saveFolder(
         folderName: folder.name,
         entries: folder.files,
+        onConflict: onConflict,
         getFileBytes: (entryAttachment) async {
           final bytes = await _repository.downloadAttachment(
             entryAttachment,
