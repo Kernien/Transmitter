@@ -86,6 +86,11 @@
   </content_rating>
 
   <releases>
+    <release version="1.9.1" date="2026-12-17">
+      <description>
+        <p>P2P file sync and LAN discovery fixes, inline sub-boards in feed and files tabs, global tag renaming, folder conflict resolution, and working advanced feature toggles.</p>
+      </description>
+    </release>
     <release version="1.9.0" date="2026-12-12">
       <description>
         <p>Modular advanced features with adaptive progressive disclosure, plus HTTP and SOCKS5 proxy support.</p>
