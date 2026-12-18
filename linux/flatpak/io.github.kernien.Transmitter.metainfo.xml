@@ -86,6 +86,11 @@
   </content_rating>
 
   <releases>
+    <release version="1.9.2" date="2026-12-18">
+      <description>
+        <p>Added live interface scaling (80%–140%) in Settings and kept all theme preset names in English across all languages.</p>
+      </description>
+    </release>
     <release version="1.9.1" date="2026-12-17">
       <description>
         <p>P2P file sync and LAN discovery fixes, inline sub-boards in feed and files tabs, global tag renaming, folder conflict resolution, and working advanced feature toggles.</p>
