@@ -950,6 +950,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeAdeptusMechanicus => 'Adeptus Mechanicus';
 
   @override
+  String get uiScaleTitle => 'Interface size';
+
+  @override
+  String get uiScaleDescription =>
+      'Scales text, icons, buttons, and panels on this device.';
+
+  @override
+  String get uiScaleReset => 'Reset';
+
+  @override
+  String get uiScaleDecrease => 'Decrease';
+
+  @override
+  String get uiScaleIncrease => 'Increase';
+
+  @override
   String get advancedFeaturesTitle => 'Advanced features';
 
   @override

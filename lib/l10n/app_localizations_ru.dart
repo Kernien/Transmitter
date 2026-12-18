@@ -954,6 +954,22 @@ class AppLocalizationsRu extends AppLocalizations {
   String get themeAdeptusMechanicus => 'Adeptus Mechanicus';
 
   @override
+  String get uiScaleTitle => 'Размер интерфейса';
+
+  @override
+  String get uiScaleDescription =>
+      'Масштабирует текст, значки, кнопки и панели на этом устройстве.';
+
+  @override
+  String get uiScaleReset => 'Сбросить';
+
+  @override
+  String get uiScaleDecrease => 'Уменьшить';
+
+  @override
+  String get uiScaleIncrease => 'Увеличить';
+
+  @override
   String get advancedFeaturesTitle => 'Дополнительные функции';
 
   @override

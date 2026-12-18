@@ -8,6 +8,7 @@ import '../../app/proxy_controller.dart';
 import '../../app/l10n.dart';
 import '../../app/language_controller.dart';
 import '../../app/theme_controller.dart';
+import '../../app/ui_scale_controller.dart';
 import '../../core/device/device_identity.dart';
 import '../../core/update/app_update_service.dart';
 import '../cloud_connect/clouds_screen.dart';
@@ -19,6 +20,7 @@ import 'language_dialog.dart';
 import 'proxy_dialog.dart';
 import 'storage_dialog.dart';
 import 'theme_dialog.dart';
+import 'ui_scale_dialog.dart';
 
 /// «Настройки»: устройство, облака, оформление, язык и место на устройстве.
 Future<void> showSettingsSheet(BuildContext context) =>
@@ -50,6 +52,12 @@ class _SettingsSheet extends StatelessWidget {
       proxy = context.watch<ProxyController?>();
     } on ProviderNotFoundException {
       proxy = null;
+    }
+    UiScaleController? uiScale;
+    try {
+      uiScale = context.watch<UiScaleController?>();
+    } on ProviderNotFoundException {
+      uiScale = null;
     }
     return SafeArea(
       child: SingleChildScrollView(
@@ -98,6 +106,13 @@ class _SettingsSheet extends StatelessWidget {
               subtitle: Text(themeName(l, theme)),
               onTap: () => showThemeDialog(context),
             ),
+            if (uiScale != null)
+              ListTile(
+                leading: const Icon(Icons.zoom_in_outlined),
+                title: Text(l.uiScaleTitle),
+                subtitle: Text(uiScaleSummary(uiScale)),
+                onTap: () => showUiScaleDialog(context, uiScale!),
+              ),
             if (featureFlags != null)
               ListTile(
                 leading: const Icon(Icons.tune_outlined),

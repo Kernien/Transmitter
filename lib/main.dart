@@ -14,6 +14,7 @@ import 'app/proxy_controller.dart';
 import 'app/cache_settings.dart';
 import 'app/language_controller.dart';
 import 'app/theme_controller.dart';
+import 'app/ui_scale_controller.dart';
 import 'app/vault_session_factory.dart';
 import 'app/widgets/splash_screen.dart';
 import 'core/auth/auth_browser.dart';
@@ -96,6 +97,8 @@ Future<void> main() async {
   final theme = ThemeController(secureStore);
   await theme.load();
   // Продвинутые модули интерфейса (поддоски, папки, теги).
+  final uiScale = UiScaleController(secureStore);
+  await uiScale.load();
   final featureFlags = FeatureFlagsController(secureStore);
   await featureFlags.load();
   AuthPageTexts authTexts() {
@@ -208,6 +211,7 @@ Future<void> main() async {
       language: language,
       cacheSettings: cacheSettings,
       theme: theme,
+      uiScale: uiScale,
       featureFlags: featureFlags,
       proxy: proxy,
       httpClient: httpClient,

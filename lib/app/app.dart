@@ -22,6 +22,7 @@ import 'feature_flags_controller.dart';
 import 'proxy_controller.dart';
 import 'language_controller.dart';
 import 'theme_controller.dart';
+import 'ui_scale_controller.dart';
 import 'vault_session_factory.dart';
 
 class TransmitterApp extends StatelessWidget {
@@ -34,6 +35,7 @@ class TransmitterApp extends StatelessWidget {
     required this.language,
     required this.cacheSettings,
     required this.theme,
+    this.uiScale,
     this.featureFlags,
     this.proxy,
     this.httpClient,
@@ -54,6 +56,7 @@ class TransmitterApp extends StatelessWidget {
   final LanguageController language;
   final CacheSettings cacheSettings;
   final ThemeController theme;
+  final UiScaleController? uiScale;
   final FeatureFlagsController? featureFlags;
   final ProxyController? proxy;
   final http.Client? httpClient;
@@ -75,6 +78,7 @@ class TransmitterApp extends StatelessWidget {
         ChangeNotifierProvider.value(value: language),
         ChangeNotifierProvider.value(value: cacheSettings),
         ChangeNotifierProvider.value(value: theme),
+        ChangeNotifierProvider<UiScaleController?>.value(value: uiScale),
         ChangeNotifierProvider<FeatureFlagsController?>.value(
           value: featureFlags,
         ),
@@ -104,13 +108,19 @@ class TransmitterApp extends StatelessWidget {
           theme: theme.light,
           darkTheme: theme.dark,
           themeMode: theme.mode,
-          builder: (context, child) => AppLockGate(
-            controller: appLock,
-            vaults: vaults,
-            sessions: sessions,
-            navigatorKey: _navigatorKey,
-            child: child ?? const SizedBox.shrink(),
-          ),
+          builder: (context, child) {
+            final scale = context.watch<UiScaleController?>()?.scale ?? 1.0;
+            return UiScaleWrapper(
+              scale: scale,
+              child: AppLockGate(
+                controller: appLock,
+                vaults: vaults,
+                sessions: sessions,
+                navigatorKey: _navigatorKey,
+                child: child ?? const SizedBox.shrink(),
+              ),
+            );
+          },
           home: const IncomingShareListener(
             child: DeviceNamePrompt(child: VaultsScreen()),
           ),

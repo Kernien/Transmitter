@@ -1730,6 +1730,36 @@ abstract class AppLocalizations {
   /// **'Adeptus Mechanicus'**
   String get themeAdeptusMechanicus;
 
+  /// No description provided for @uiScaleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Interface size'**
+  String get uiScaleTitle;
+
+  /// No description provided for @uiScaleDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Scales text, icons, buttons, and panels on this device.'**
+  String get uiScaleDescription;
+
+  /// No description provided for @uiScaleReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get uiScaleReset;
+
+  /// No description provided for @uiScaleDecrease.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease'**
+  String get uiScaleDecrease;
+
+  /// No description provided for @uiScaleIncrease.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase'**
+  String get uiScaleIncrease;
+
   /// No description provided for @advancedFeaturesTitle.
   ///
   /// In en, this message translates to:
