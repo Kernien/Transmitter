@@ -879,25 +879,25 @@ class AppLocalizationsRu extends AppLocalizations {
   String get theme => 'Оформление';
 
   @override
-  String get themeSystem => 'Как в системе';
+  String get themeSystem => 'As in the system';
 
   @override
-  String get themeLight => 'Светлая';
+  String get themeLight => 'Light';
 
   @override
-  String get themeDark => 'Тёмная';
+  String get themeDark => 'Dark';
 
   @override
-  String get themeOcean => 'Океан';
+  String get themeOcean => 'Ocean';
 
   @override
-  String get themeForest => 'Лес';
+  String get themeForest => 'Forest';
 
   @override
-  String get themeSunset => 'Закат';
+  String get themeSunset => 'Sunset';
 
   @override
-  String get themeNight => 'Ночь (чёрная)';
+  String get themeNight => 'Night (black)';
 
   @override
   String get themeDracula => 'Dracula';
@@ -942,16 +942,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get themeDawnOfWar4 => 'Dawn of War IV';
 
   @override
-  String get themeSpaceMarines => 'Космодесант';
+  String get themeSpaceMarines => 'Space Marines';
 
   @override
-  String get themeOrks => 'Орки';
+  String get themeOrks => 'Orks';
 
   @override
-  String get themeNecrons => 'Некроны';
+  String get themeNecrons => 'Necrons';
 
   @override
-  String get themeAdeptusMechanicus => 'Адептус Механикус';
+  String get themeAdeptusMechanicus => 'Adeptus Mechanicus';
 
   @override
   String get advancedFeaturesTitle => 'Дополнительные функции';

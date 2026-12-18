@@ -9,6 +9,7 @@ import 'package:transmitter/core/device/device_identity.dart';
 import 'package:transmitter/core/persistence/blob_cache.dart';
 import 'package:transmitter/core/persistence/key_value_store.dart';
 import 'package:transmitter/features/settings/settings_sheet.dart';
+import 'package:transmitter/features/settings/theme_dialog.dart';
 import 'package:transmitter/l10n/app_localizations.dart';
 
 void main() {
@@ -159,9 +160,22 @@ void main() {
 
     await tester.tap(find.text('Оформление'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Ночь (чёрная)'));
+    await tester.tap(find.text('Night (black)'));
     await tester.pumpAndSettle();
     expect(theme.theme, AppTheme.night);
+  });
+
+  test('названия всех тем всегда на английском даже при русской локали', () {
+    final ru = lookupAppLocalizations(const Locale('ru'));
+    final en = lookupAppLocalizations(const Locale('en'));
+    for (final t in AppTheme.values) {
+      expect(themeName(ru, t), themeName(en, t), reason: t.name);
+      expect(
+        RegExp(r'[А-Яа-яЁё]').hasMatch(themeName(ru, t)),
+        isFalse,
+        reason: '${t.name}: ${themeName(ru, t)}',
+      );
+    }
   });
 }
 

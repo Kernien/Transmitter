@@ -4,33 +4,38 @@ import 'package:provider/provider.dart';
 import '../../app/l10n.dart';
 import '../../app/theme_controller.dart';
 
-/// Название пресета оформления на языке интерфейса.
+final AppLocalizations _enThemeL10n = lookupAppLocalizations(
+  const Locale('en'),
+);
+
+/// Название пресета оформления — всегда на английском, независимо от языка
+/// интерфейса и платформы (приложение или веб-версия).
 String themeName(AppLocalizations l, AppTheme theme) => switch (theme) {
-  AppTheme.system => l.themeSystem,
-  AppTheme.light => l.themeLight,
-  AppTheme.dark => l.themeDark,
-  AppTheme.ocean => l.themeOcean,
-  AppTheme.forest => l.themeForest,
-  AppTheme.sunset => l.themeSunset,
-  AppTheme.night => l.themeNight,
-  AppTheme.dracula => l.themeDracula,
-  AppTheme.nord => l.themeNord,
-  AppTheme.oneDark => l.themeOneDark,
-  AppTheme.solarized => l.themeSolarized,
-  AppTheme.gruvbox => l.themeGruvbox,
-  AppTheme.catppuccin => l.themeCatppuccin,
-  AppTheme.tokyoNight => l.themeTokyoNight,
-  AppTheme.monokai => l.themeMonokai,
-  AppTheme.githubDark => l.themeGithubDark,
-  AppTheme.rosePine => l.themeRosePine,
-  AppTheme.ayuMirage => l.themeAyuMirage,
-  AppTheme.everforest => l.themeEverforest,
-  AppTheme.viceCity => l.themeViceCity,
-  AppTheme.dawnOfWar4 => l.themeDawnOfWar4,
-  AppTheme.spaceMarines => l.themeSpaceMarines,
-  AppTheme.orks => l.themeOrks,
-  AppTheme.necrons => l.themeNecrons,
-  AppTheme.adeptusMechanicus => l.themeAdeptusMechanicus,
+  AppTheme.system => _enThemeL10n.themeSystem,
+  AppTheme.light => _enThemeL10n.themeLight,
+  AppTheme.dark => _enThemeL10n.themeDark,
+  AppTheme.ocean => _enThemeL10n.themeOcean,
+  AppTheme.forest => _enThemeL10n.themeForest,
+  AppTheme.sunset => _enThemeL10n.themeSunset,
+  AppTheme.night => _enThemeL10n.themeNight,
+  AppTheme.dracula => _enThemeL10n.themeDracula,
+  AppTheme.nord => _enThemeL10n.themeNord,
+  AppTheme.oneDark => _enThemeL10n.themeOneDark,
+  AppTheme.solarized => _enThemeL10n.themeSolarized,
+  AppTheme.gruvbox => _enThemeL10n.themeGruvbox,
+  AppTheme.catppuccin => _enThemeL10n.themeCatppuccin,
+  AppTheme.tokyoNight => _enThemeL10n.themeTokyoNight,
+  AppTheme.monokai => _enThemeL10n.themeMonokai,
+  AppTheme.githubDark => _enThemeL10n.themeGithubDark,
+  AppTheme.rosePine => _enThemeL10n.themeRosePine,
+  AppTheme.ayuMirage => _enThemeL10n.themeAyuMirage,
+  AppTheme.everforest => _enThemeL10n.themeEverforest,
+  AppTheme.viceCity => _enThemeL10n.themeViceCity,
+  AppTheme.dawnOfWar4 => _enThemeL10n.themeDawnOfWar4,
+  AppTheme.spaceMarines => _enThemeL10n.themeSpaceMarines,
+  AppTheme.orks => _enThemeL10n.themeOrks,
+  AppTheme.necrons => _enThemeL10n.themeNecrons,
+  AppTheme.adeptusMechanicus => _enThemeL10n.themeAdeptusMechanicus,
 };
 
 /// Выбор оформления: как в системе или один из пресетов (с образцом цвета).
