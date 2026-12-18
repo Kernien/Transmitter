@@ -1760,6 +1760,66 @@ abstract class AppLocalizations {
   /// **'Increase'**
   String get uiScaleIncrease;
 
+  /// No description provided for @saveAllPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Save all photos'**
+  String get saveAllPhotos;
+
+  /// No description provided for @addPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photos'**
+  String get addPhotos;
+
+  /// No description provided for @rotateLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotate left'**
+  String get rotateLeft;
+
+  /// No description provided for @rotateRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotate right'**
+  String get rotateRight;
+
+  /// No description provided for @flipHorizontal.
+  ///
+  /// In en, this message translates to:
+  /// **'Flip horizontally'**
+  String get flipHorizontal;
+
+  /// No description provided for @replacePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace photo'**
+  String get replacePhoto;
+
+  /// No description provided for @deletePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete photo'**
+  String get deletePhoto;
+
+  /// No description provided for @deletePhotoConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this photo from the album?'**
+  String get deletePhotoConfirm;
+
+  /// No description provided for @albumFolderDefaultName.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get albumFolderDefaultName;
+
+  /// No description provided for @photoTransformFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not edit this image format.'**
+  String get photoTransformFailed;
+
   /// No description provided for @advancedFeaturesTitle.
   ///
   /// In en, this message translates to:

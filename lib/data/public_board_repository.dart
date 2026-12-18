@@ -280,6 +280,36 @@ class PublicBoardRepository implements PostRepository {
     bool Function()? isCancelled,
   }) => _readOnly();
 
+  @override
+  Future<Post> sendAlbum({
+    required List<PickedFile> files,
+    String caption = '',
+    ProgressCallback? onProgress,
+    bool Function()? isCancelled,
+  }) => _readOnly();
+
+  @override
+  Future<Post> addAlbumPhotos({
+    required Post post,
+    required List<PickedFile> files,
+    ProgressCallback? onProgress,
+    bool Function()? isCancelled,
+  }) => _readOnly();
+
+  @override
+  Future<Post?> removeAlbumPhoto({
+    required Post post,
+    required String attachmentId,
+  }) => _readOnly();
+
+  @override
+  Future<Post> replaceAlbumPhoto({
+    required Post post,
+    required String attachmentId,
+    required PickedFile file,
+    ProgressCallback? onProgress,
+  }) => _readOnly();
+
   static Never _readOnly() =>
       throw UnsupportedError('Public board is read-only');
 }

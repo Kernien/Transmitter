@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../../core/errors/app_error.dart';
 import '../../core/files/external_opener.dart';
 import '../../core/files/file_transfer_service.dart';
+import '../../core/files/image_editor.dart';
 import '../../core/files/media_picker.dart';
 import '../../core/share/outgoing_share.dart';
 import '../../core/utils/clock.dart';
@@ -414,6 +415,95 @@ class FeedController extends ChangeNotifier {
     }
   }
 
+  /// Отправляет альбом из 2–[Post.maxAlbumSize] изображений одним постом.
+  Future<bool> sendAlbum(List<PickedFile> files, {String caption = ''}) async {
+    if (files.isEmpty) return false;
+    final limited = files.length > Post.maxAlbumSize
+        ? files.sublist(0, Post.maxAlbumSize)
+        : files;
+    final nowMs = _clock().millisecondsSinceEpoch;
+    final tempId = 'pending_${nowMs}_album_${limited.length}';
+    final tempAttachments = <Attachment>[];
+    for (var i = 0; i < limited.length; i++) {
+      final f = limited[i];
+      final attId = '${tempId}_$i';
+      final att = Attachment(
+        id: attId,
+        fileName: f.name,
+        size: f.size,
+        mimeType: f.mimeType,
+      );
+      if (f.hasBytesInMemory && f.bytes.length <= attachmentPreviewAutoLimit) {
+        previews.remember(attId, f.bytes);
+      }
+      tempAttachments.add(att);
+    }
+    final totalSize = limited.fold<int>(0, (sum, f) => sum + f.size);
+    final pendingPost = Post(
+      id: tempId,
+      kind: PostKind.file,
+      createdAt: _clock(),
+      senderDevice: '',
+      text: caption.trim(),
+      attachment: tempAttachments.first,
+      attachments: tempAttachments.length > 1 ? tempAttachments : const [],
+    );
+    _posts = [..._posts, pendingPost];
+    _sending = true;
+    _transfers[tempId] = TransferProgress(
+      transferred: 0,
+      total: totalSize,
+      bytesPerSecond: 0,
+    );
+    _notify();
+
+    try {
+      final tracker = TransferTracker(clock: _clock);
+      _transfers[tempId] = tracker.update(0, totalSize);
+      _notify();
+
+      final realPost = await _repository.sendAlbum(
+        files: limited,
+        caption: caption,
+        onProgress: (count, total) {
+          _transfers[tempId] = tracker.update(count, total);
+          _notify();
+        },
+        isCancelled: () => isTransferCancelled(tempId),
+      );
+      final realList = realPost.allAttachments;
+      for (var i = 0; i < realList.length && i < limited.length; i++) {
+        final f = limited[i];
+        if (f.hasBytesInMemory &&
+            f.bytes.length <= attachmentPreviewAutoLimit) {
+          previews.remember(realList[i].id, f.bytes);
+        }
+      }
+      final hasPending = _posts.any((p) => p.id == tempId);
+      if (hasPending) {
+        _posts = [for (final p in _posts) p.id == tempId ? realPost : p];
+      } else {
+        _posts = [..._posts.where((p) => p.id != realPost.id), realPost];
+      }
+      _transfers.remove(tempId);
+      _error = null;
+      _notify();
+      return true;
+    } catch (e) {
+      _posts = _posts.where((p) => p.id != tempId).toList();
+      _transfers.remove(tempId);
+      if (e is! TransferCancelledException && !isTransferCancelled(tempId)) {
+        _error = e;
+      }
+      _notify();
+      return false;
+    } finally {
+      _cancelledTransfers.remove(tempId);
+      _sending = _transfers.isNotEmpty;
+      _notify();
+    }
+  }
+
   /// Можно ли выбрать фото или видео в Галерее (на телефоне).
   bool get canAttachMedia => _media.isAvailable;
 
@@ -525,6 +615,49 @@ class FeedController extends ChangeNotifier {
       if (folder != null && folder.files.isNotEmpty) {
         final ok = await sendFolder(folder);
         return ok ? 1 : 0;
+      }
+    }
+
+    // Если перетащено 2+ изображений подходящего размера — отправляем их
+    // через _sendPickedFiles, чтобы они сгруппировались в альбомы по 10 шт.
+    if (files.length >= 2) {
+      final picked = <PickedFile>[];
+      var imageCount = 0;
+      for (final f in files) {
+        final size = await f.length();
+        final tooLarge = size > _repository.maxFileSize;
+        final isImg = Attachment(
+          id: '',
+          fileName: f.name,
+          size: size,
+          mimeType: f.mimeType,
+        ).isImage;
+        if (!tooLarge && isImg) imageCount++;
+        if (tooLarge) {
+          picked.add(
+            PickedFile.tooLarge(name: f.name, size: size, mimeType: f.mimeType),
+          );
+        } else if (isImg && size <= attachmentPreviewAutoLimit) {
+          picked.add(
+            PickedFile(
+              name: f.name,
+              bytes: await f.readAsBytes(),
+              mimeType: f.mimeType,
+            ),
+          );
+        } else {
+          picked.add(
+            PickedFile.fromStream(
+              name: f.name,
+              size: size,
+              openRead: f.openRead,
+              mimeType: f.mimeType,
+            ),
+          );
+        }
+      }
+      if (imageCount >= 2) {
+        return _sendPickedFiles(picked);
       }
     }
 
@@ -660,12 +793,54 @@ class FeedController extends ChangeNotifier {
     return sent;
   }
 
+  static bool _isPickedImage(PickedFile file) => Attachment(
+    id: '',
+    fileName: file.name,
+    size: file.size,
+    mimeType: file.mimeType,
+  ).isImage;
+
   Future<int> _sendPickedFiles(
     List<PickedFile> picked, {
     String caption = '',
   }) async {
     final trimmedCaption = caption.trim();
     var captionAssigned = false;
+
+    // Если выбрано 2 и более изображений подходящего размера — группируем их
+    // в альбомы по Post.maxAlbumSize (10) как в Telegram.
+    final validImages = <PickedFile>[];
+    final others = <PickedFile>[];
+    for (final file in picked) {
+      if (!file.isTooLarge &&
+          file.size <= _repository.maxFileSize &&
+          _isPickedImage(file)) {
+        validImages.add(file);
+      } else {
+        others.add(file);
+      }
+    }
+
+    var sent = 0;
+    if (validImages.length >= 2) {
+      for (var i = 0; i < validImages.length; i += Post.maxAlbumSize) {
+        final end = (i + Post.maxAlbumSize < validImages.length)
+            ? i + Post.maxAlbumSize
+            : validImages.length;
+        final chunk = validImages.sublist(i, end);
+        if (chunk.length >= 2) {
+          final albumCaption = !captionAssigned ? trimmedCaption : '';
+          captionAssigned = true;
+          final ok = await sendAlbum(chunk, caption: albumCaption);
+          if (ok) sent += chunk.length;
+        } else {
+          others.insertAll(0, chunk);
+        }
+      }
+      if (others.isEmpty) return sent;
+      picked = others;
+    }
+
     final queue = <({PickedFile file, String tempId, String caption})>[];
     final pendingPosts = <Post>[];
     for (var i = 0; i < picked.length; i++) {
@@ -709,7 +884,6 @@ class FeedController extends ChangeNotifier {
     _sending = true;
     _notify();
 
-    var sent = 0;
     Object? lastError;
     for (final item in queue) {
       final tempId = item.tempId;
@@ -905,6 +1079,230 @@ class FeedController extends ChangeNotifier {
       _saving.remove(post.id);
       _transfers.remove(post.id);
       _notify();
+    }
+  }
+
+  /// Возвращает актуальную версию поста по [id], если он есть в ленте.
+  Post? postById(String id) {
+    for (final p in _posts) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
+
+  /// Сохраняет конкретное вложение (например, одно фото из альбома).
+  Future<bool> saveSingleAttachment(Attachment attachment) async {
+    try {
+      final cached = previews.peek(attachment);
+      final bytes = cached ?? await _repository.downloadAttachment(attachment);
+      final saved = await _files.saveFile(
+        fileName: attachment.fileName,
+        bytes: bytes,
+        mimeType: attachment.mimeType,
+      );
+      _error = null;
+      return saved;
+    } catch (e) {
+      _error = e;
+      _notify();
+      return false;
+    }
+  }
+
+  /// Сохраняет все фото альбома в выбранную папку (или zip в вебе).
+  Future<bool> saveAllAlbumPhotos(
+    Post post, {
+    required String folderName,
+    FileConflictResolver? onConflict,
+  }) async {
+    final list = post.allAttachments;
+    if (list.isEmpty) return false;
+    final used = <String>{};
+    final entries = <FolderEntry>[];
+    for (var i = 0; i < list.length; i++) {
+      final a = list[i];
+      var name = a.fileName.isEmpty ? 'photo_${i + 1}.jpg' : a.fileName;
+      if (!used.add(name.toLowerCase())) {
+        final dot = name.lastIndexOf('.');
+        final stem = dot > 0 ? name.substring(0, dot) : name;
+        final ext = dot > 0 ? name.substring(dot) : '';
+        var n = 2;
+        while (!used.add('${stem}_$n$ext'.toLowerCase())) {
+          n++;
+        }
+        name = '${stem}_$n$ext';
+      }
+      entries.add(
+        FolderEntry(
+          id: a.id,
+          relativePath: name,
+          size: a.size,
+          mimeType: a.mimeType,
+        ),
+      );
+    }
+    final virtualPost = post.withFolder(
+      FolderAttachment(name: folderName, files: entries),
+    );
+    return saveFolder(virtualPost, onConflict: onConflict);
+  }
+
+  /// Поворачивает или отражает фото [attachment] в посте [post] (одиночном или альбоме).
+  /// Возвращает обновлённый пост или `null` при ошибке.
+  Future<Post?> transformPhoto(
+    Post post,
+    Attachment attachment,
+    ImageTransformKind kind,
+  ) async {
+    if (isReadOnly) return null;
+    try {
+      final cached = previews.peek(attachment);
+      final rawBytes =
+          cached ?? await _repository.downloadAttachment(attachment);
+      final transformed = await compute(
+        transformImageBytes,
+        ImageTransformRequest(
+          bytes: rawBytes,
+          fileName: attachment.fileName,
+          kind: kind,
+        ),
+      );
+      if (transformed == null) {
+        return null;
+      }
+      final file = PickedFile(
+        name: attachment.fileName,
+        bytes: transformed,
+        mimeType: attachment.mimeType,
+      );
+      final updated = await _repository.replaceAlbumPhoto(
+        post: post,
+        attachmentId: attachment.id,
+        file: file,
+      );
+      final index = post.allAttachments.indexWhere(
+        (a) => a.id == attachment.id,
+      );
+      if (index >= 0 && index < updated.allAttachments.length) {
+        previews.remember(updated.allAttachments[index].id, transformed);
+      }
+      _posts = [for (final p in _posts) p.id == post.id ? updated : p];
+      _error = null;
+      _notify();
+      return updated;
+    } catch (e) {
+      _error = e;
+      _notify();
+      return null;
+    }
+  }
+
+  /// Открывает выбор нового фото и заменяет им [attachment] в посте [post].
+  Future<Post?> pickAndReplacePhoto(Post post, Attachment attachment) async {
+    if (isReadOnly) return null;
+    try {
+      final picked = _media.isAvailable
+          ? await _media.pickMedia(maxSize: _repository.maxFileSize)
+          : await _files.pickFiles(maxSize: _repository.maxFileSize);
+      final candidate = picked.where(_isPickedImage).firstOrNull;
+      if (candidate == null) return null;
+      if (candidate.isTooLarge || candidate.size > _repository.maxFileSize) {
+        throw FileTooLargeException(candidate.size, _repository.maxFileSize);
+      }
+      final updated = await _repository.replaceAlbumPhoto(
+        post: post,
+        attachmentId: attachment.id,
+        file: candidate,
+      );
+      final index = post.allAttachments.indexWhere(
+        (a) => a.id == attachment.id,
+      );
+      if (index >= 0 &&
+          index < updated.allAttachments.length &&
+          candidate.hasBytesInMemory &&
+          candidate.bytes.length <= attachmentPreviewAutoLimit) {
+        previews.remember(updated.allAttachments[index].id, candidate.bytes);
+      }
+      _posts = [for (final p in _posts) p.id == post.id ? updated : p];
+      _error = null;
+      _notify();
+      return updated;
+    } catch (e) {
+      _error = e;
+      _notify();
+      return null;
+    }
+  }
+
+  /// Открывает выбор фото и добавляет их в пост [post] (до [Post.maxAlbumSize]).
+  Future<Post?> pickAndAddAlbumPhotos(Post post) async {
+    if (isReadOnly) return null;
+    final remaining = Post.maxAlbumSize - post.allAttachments.length;
+    if (remaining <= 0) return post;
+    try {
+      final picked = _media.isAvailable
+          ? await _media.pickMedia(maxSize: _repository.maxFileSize)
+          : await _files.pickFiles(maxSize: _repository.maxFileSize);
+      final images = picked
+          .where(
+            (f) =>
+                !f.isTooLarge &&
+                f.size <= _repository.maxFileSize &&
+                _isPickedImage(f),
+          )
+          .take(remaining)
+          .toList();
+      if (images.isEmpty) return null;
+      final oldCount = post.allAttachments.length;
+      final updated = await _repository.addAlbumPhotos(
+        post: post,
+        files: images,
+      );
+      for (var i = 0; i < images.length; i++) {
+        final f = images[i];
+        final idx = oldCount + i;
+        if (idx < updated.allAttachments.length &&
+            f.hasBytesInMemory &&
+            f.bytes.length <= attachmentPreviewAutoLimit) {
+          previews.remember(updated.allAttachments[idx].id, f.bytes);
+        }
+      }
+      _posts = [for (final p in _posts) p.id == post.id ? updated : p];
+      _error = null;
+      _notify();
+      return updated;
+    } catch (e) {
+      _error = e;
+      _notify();
+      return null;
+    }
+  }
+
+  /// Удаляет конкретное фото [attachment] из альбома (или весь пост, если оно одно).
+  /// Возвращает обновлённый пост или `null`, если пост был удалён.
+  Future<Post?> removePhoto(Post post, Attachment attachment) async {
+    if (isReadOnly) return null;
+    try {
+      if (!post.isAlbum) {
+        await delete(post);
+        return null;
+      }
+      final updated = await _repository.removeAlbumPhoto(
+        post: post,
+        attachmentId: attachment.id,
+      );
+      if (updated == null) {
+        _posts = _posts.where((p) => p.id != post.id).toList();
+      } else {
+        _posts = [for (final p in _posts) p.id == post.id ? updated : p];
+      }
+      _error = null;
+      _notify();
+      return updated;
+    } catch (e) {
+      _error = e;
+      _notify();
+      return null;
     }
   }
 

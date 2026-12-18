@@ -418,6 +418,144 @@ class EncryptedCloudPostRepository implements PostRepository {
     );
   }
 
+  @override
+  Future<Post> sendAlbum({
+    required List<PickedFile> files,
+    String caption = '',
+    ProgressCallback? onProgress,
+    bool Function()? isCancelled,
+  }) async {
+    if (files.isEmpty) {
+      throw ArgumentError('Album must contain at least one file');
+    }
+    final limited = files.length > Post.maxAlbumSize
+        ? files.sublist(0, Post.maxAlbumSize)
+        : files;
+    final entries = await _uploadFolderEntries(
+      files: limited,
+      onProgress: onProgress,
+      isCancelled: isCancelled,
+    );
+    final uploaded = [for (final e in entries) e.toAttachment()];
+    return _publish(
+      _newPost(
+        kind: PostKind.file,
+        text: caption.trim(),
+        attachment: uploaded.first,
+        attachments: uploaded.length > 1 ? uploaded : const [],
+      ),
+    );
+  }
+
+  @override
+  Future<Post> addAlbumPhotos({
+    required Post post,
+    required List<PickedFile> files,
+    ProgressCallback? onProgress,
+    bool Function()? isCancelled,
+  }) async {
+    final existing = post.allAttachments;
+    final remaining = Post.maxAlbumSize - existing.length;
+    if (remaining <= 0 || files.isEmpty) return post;
+    final toUpload = files.length > remaining
+        ? files.sublist(0, remaining)
+        : files;
+    final entries = await _uploadFolderEntries(
+      files: toUpload,
+      onProgress: onProgress,
+      isCancelled: isCancelled,
+    );
+    final updated = [...existing, for (final e in entries) e.toAttachment()];
+    return _replacePostRecord(post, post.withAttachments(updated));
+  }
+
+  @override
+  Future<Post?> removeAlbumPhoto({
+    required Post post,
+    required String attachmentId,
+  }) async {
+    final existing = post.allAttachments;
+    final target = existing.where((a) => a.id == attachmentId).firstOrNull;
+    if (target == null) return post;
+    final remaining = [
+      for (final a in existing)
+        if (a.id != attachmentId) a,
+    ];
+    if (remaining.isEmpty) {
+      await deletePost(post);
+      return null;
+    }
+    final updated = await _replacePostRecord(
+      post,
+      post.withAttachments(remaining),
+    );
+    await _blobs.delete(attachmentCacheKey(target.id));
+    await _storage.delete(_attachmentPath(target));
+    return updated;
+  }
+
+  @override
+  Future<Post> replaceAlbumPhoto({
+    required Post post,
+    required String attachmentId,
+    required PickedFile file,
+    ProgressCallback? onProgress,
+  }) async {
+    if (!post.isAlbum) {
+      return replaceFile(post: post, file: file, onProgress: onProgress);
+    }
+    if (file.isTooLarge || file.size > maxFileSize) {
+      throw FileTooLargeException(file.size, maxFileSize);
+    }
+    final existing = post.allAttachments;
+    final index = existing.indexWhere((a) => a.id == attachmentId);
+    if (index < 0) {
+      throw ArgumentError('Attachment $attachmentId not found in album');
+    }
+    final oldAttachment = existing[index];
+    if (!_filesDirReady) {
+      await _storage.ensureFolder(_filesDir);
+      _filesDirReady = true;
+    }
+    final newAttachmentId = plainFileNames
+        ? await _choosePlainFileName(file.name)
+        : _newId();
+    final newAttachment = Attachment(
+      id: newAttachmentId,
+      fileName: file.name,
+      size: file.size,
+      mimeType: file.mimeType ?? oldAttachment.mimeType,
+    );
+    if (file.hasBytesInMemory) {
+      final encrypted = await _cipher.encrypt(file.bytes);
+      await _storage.upload(
+        _attachmentPath(newAttachment),
+        encrypted,
+        onProgress: onProgress,
+      );
+      await _safeCacheBlob(attachmentCacheKey(newAttachment.id), encrypted);
+    } else {
+      final encryptedLength = _cipher.encryptedLength(file.size);
+      final encryptedStream = _cipher.encryptStream(file.openRead());
+      await _storage.uploadStream(
+        _attachmentPath(newAttachment),
+        encryptedStream,
+        length: encryptedLength,
+        onProgress: onProgress,
+      );
+    }
+    final nextList = List<Attachment>.from(existing)..[index] = newAttachment;
+    final updated = await _replacePostRecord(
+      post,
+      post.withAttachments(nextList),
+    );
+    if (oldAttachment.id != newAttachment.id) {
+      await _blobs.delete(attachmentCacheKey(oldAttachment.id));
+      await _storage.delete(_attachmentPath(oldAttachment));
+    }
+    return updated;
+  }
+
   Future<List<FolderEntry>> _uploadFolderEntries({
     required List<PickedFile> files,
     ProgressCallback? onProgress,
@@ -687,7 +825,7 @@ class EncryptedCloudPostRepository implements PostRepository {
       _cache.remove(fileName);
       await _blobs.delete(fileName);
     }
-    if (post.attachment case final attachment?) {
+    for (final attachment in post.allAttachments) {
       await _blobs.delete(attachmentCacheKey(attachment.id));
       await _storage.delete(_attachmentPath(attachment));
     }
@@ -1330,6 +1468,7 @@ class EncryptedCloudPostRepository implements PostRepository {
     required PostKind kind,
     required String text,
     Attachment? attachment,
+    List<Attachment> attachments = const [],
     FolderAttachment? folder,
   }) => Post(
     id: _newId(),
@@ -1338,6 +1477,7 @@ class EncryptedCloudPostRepository implements PostRepository {
     senderDevice: _deviceName,
     text: text,
     attachment: attachment,
+    attachments: attachments,
     folder: folder,
   );
 

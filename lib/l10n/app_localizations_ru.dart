@@ -970,6 +970,37 @@ class AppLocalizationsRu extends AppLocalizations {
   String get uiScaleIncrease => 'Увеличить';
 
   @override
+  String get saveAllPhotos => 'Сохранить все фото';
+
+  @override
+  String get addPhotos => 'Добавить фото';
+
+  @override
+  String get rotateLeft => 'Повернуть влево';
+
+  @override
+  String get rotateRight => 'Повернуть вправо';
+
+  @override
+  String get flipHorizontal => 'Отразить';
+
+  @override
+  String get replacePhoto => 'Заменить фото';
+
+  @override
+  String get deletePhoto => 'Удалить фото';
+
+  @override
+  String get deletePhotoConfirm => 'Удалить это фото из альбома?';
+
+  @override
+  String get albumFolderDefaultName => 'Фото';
+
+  @override
+  String get photoTransformFailed =>
+      'Не удалось отредактировать этот формат изображения.';
+
+  @override
   String get advancedFeaturesTitle => 'Дополнительные функции';
 
   @override

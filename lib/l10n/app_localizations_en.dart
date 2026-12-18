@@ -966,6 +966,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uiScaleIncrease => 'Increase';
 
   @override
+  String get saveAllPhotos => 'Save all photos';
+
+  @override
+  String get addPhotos => 'Add photos';
+
+  @override
+  String get rotateLeft => 'Rotate left';
+
+  @override
+  String get rotateRight => 'Rotate right';
+
+  @override
+  String get flipHorizontal => 'Flip horizontally';
+
+  @override
+  String get replacePhoto => 'Replace photo';
+
+  @override
+  String get deletePhoto => 'Delete photo';
+
+  @override
+  String get deletePhotoConfirm => 'Remove this photo from the album?';
+
+  @override
+  String get albumFolderDefaultName => 'Photos';
+
+  @override
+  String get photoTransformFailed => 'Could not edit this image format.';
+
+  @override
   String get advancedFeaturesTitle => 'Advanced features';
 
   @override

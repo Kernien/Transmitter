@@ -1188,16 +1188,18 @@ class _FilesListViewState extends State<_FilesListView> {
 
     final allItems = <_FileItem>[];
     for (final post in feed.posts) {
-      if (post.attachment case final att?) {
-        allItems.add(
-          _FileItem(
-            post: post,
-            attachment: att,
-            name: att.fileName,
-            size: att.size,
-            createdAt: post.createdAt,
-          ),
-        );
+      if (post.allAttachments.isNotEmpty) {
+        for (final att in post.allAttachments) {
+          allItems.add(
+            _FileItem(
+              post: post,
+              attachment: att,
+              name: att.fileName,
+              size: att.size,
+              createdAt: post.createdAt,
+            ),
+          );
+        }
       } else if (post.folder case final fol?) {
         final totalSize = fol.files.fold<int>(0, (sum, f) => sum + f.size);
         allItems.add(
@@ -1594,7 +1596,15 @@ class _FilesListViewState extends State<_FilesListView> {
     if (item.isFolder) {
       FolderViewerScreen.open(context, feed, post);
     } else if (item.attachment?.isImage ?? false) {
-      ImageViewerScreen.open(context, feed, post);
+      final idx = post.allAttachments.indexWhere(
+        (a) => a.id == item.attachment!.id,
+      );
+      ImageViewerScreen.open(
+        context,
+        feed,
+        post,
+        initialIndex: idx < 0 ? 0 : idx,
+      );
     } else if (item.attachment?.isReadable ?? false) {
       TextViewerScreen.open(context, feed, post);
     } else if ((item.attachment?.isVideo ?? false) ||
@@ -1625,14 +1635,22 @@ class _FilesListViewState extends State<_FilesListView> {
             );
           }
         } else {
-          if (await feed.saveAttachment(item.post)) {
+          final att = item.attachment;
+          final ok = (item.post.isAlbum && att != null)
+              ? await feed.saveSingleAttachment(att)
+              : await feed.saveAttachment(item.post);
+          if (ok) {
             messenger.showSnackBar(
               SnackBar(content: Text(l.savedFile(item.name))),
             );
           }
         }
       case _FileItemAction.openWith:
-        await feed.openExternally(item.post);
+        if (item.post.isAlbum && item.attachment != null) {
+          await feed.openAttachmentExternally(item.attachment!);
+        } else {
+          await feed.openExternally(item.post);
+        }
       case _FileItemAction.tags:
         final selected = await ManageTagsDialog.show(
           context,

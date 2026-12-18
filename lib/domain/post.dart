@@ -344,41 +344,71 @@ class Post {
     required this.senderDevice,
     this.text = '',
     this.attachment,
+    this.attachments = const [],
     this.folder,
     this.note,
     this.isPinned = false,
     this.explicitTags = const [],
   });
 
-  factory Post.fromJson(Map<String, dynamic> json) => Post(
-    id: json['id'] as String,
-    kind: PostKind.values.asNameMap()[json['kind'] as String] ?? PostKind.file,
-    createdAt: DateTime.fromMillisecondsSinceEpoch(
-      (json['ts'] as num).toInt(),
-      isUtc: true,
-    ),
-    senderDevice: (json['from'] as String?) ?? '',
-    text: (json['text'] as String?) ?? '',
-    attachment: json['file'] == null
-        ? null
-        : Attachment.fromJson(json['file'] as Map<String, dynamic>),
-    folder: json['folder'] == null
-        ? null
-        : FolderAttachment.fromJson(json['folder'] as Map<String, dynamic>),
-    isPinned: (json['pinned'] as bool?) ?? false,
-    explicitTags: (json['tags'] as List?)?.map((e) => e.toString()).toList() ??
-        const [],
-  );
+  /// Максимальное количество фотографий в одном посте-альбоме (как в Telegram).
+  static const int maxAlbumSize = 10;
+
+  factory Post.fromJson(Map<String, dynamic> json) {
+    final parsedFiles = json['files'] is List
+        ? [
+            for (final item in (json['files'] as List))
+              Attachment.fromJson(item as Map<String, dynamic>),
+          ]
+        : const <Attachment>[];
+    final single = json['file'] == null
+        ? (parsedFiles.isNotEmpty ? parsedFiles.first : null)
+        : Attachment.fromJson(json['file'] as Map<String, dynamic>);
+    return Post(
+      id: json['id'] as String,
+      kind: PostKind.values.asNameMap()[json['kind'] as String] ?? PostKind.file,
+      createdAt: DateTime.fromMillisecondsSinceEpoch(
+        (json['ts'] as num).toInt(),
+        isUtc: true,
+      ),
+      senderDevice: (json['from'] as String?) ?? '',
+      text: (json['text'] as String?) ?? '',
+      attachment: single,
+      attachments: parsedFiles.length > 1 ? parsedFiles : const [],
+      folder: json['folder'] == null
+          ? null
+          : FolderAttachment.fromJson(json['folder'] as Map<String, dynamic>),
+      isPinned: (json['pinned'] as bool?) ?? false,
+      explicitTags:
+          (json['tags'] as List?)?.map((e) => e.toString()).toList() ??
+          const [],
+    );
+  }
 
   final String id;
   final PostKind kind;
   final DateTime createdAt;
   final String senderDevice;
 
-  /// Текст сообщения, адрес ссылки или подпись к файлу/папке.
+  /// Текст сообщения, адрес ссылки или подпись к файлу/папке/альбому.
   final String text;
   final Attachment? attachment;
+
+  /// Список вложений для поста-альбома (от 2 до [maxAlbumSize] фото).
+  /// Для одиночного файла пуст; при этом `file` в JSON всегда указывает на
+  /// первое фото ради обратной совместимости со старыми версиями.
+  final List<Attachment> attachments;
   final FolderAttachment? folder;
+
+  /// Является ли запись альбомом (несколько фото в одном посте).
+  bool get isAlbum => attachments.length > 1;
+
+  /// Все вложения записи (весь альбом, либо одиночное вложение, либо пусто).
+  List<Attachment> get allAttachments {
+    if (attachments.isNotEmpty) return attachments;
+    final single = attachment;
+    return single != null ? [single] : const [];
+  }
 
   /// Комментарий к записи. В JSON записи не входит: хранится отдельно.
   final PostNote? note;
@@ -420,6 +450,7 @@ class Post {
     senderDevice: senderDevice,
     text: text,
     attachment: attachment,
+    attachments: attachments,
     folder: folder,
     note: note,
     isPinned: isPinned,
@@ -434,6 +465,7 @@ class Post {
     senderDevice: senderDevice,
     text: text,
     attachment: attachment,
+    attachments: attachments,
     folder: folder,
     note: note,
     isPinned: pinned,
@@ -448,6 +480,23 @@ class Post {
     senderDevice: senderDevice,
     text: text,
     attachment: attachment,
+    attachments: attachments,
+    folder: folder,
+    note: note,
+    isPinned: isPinned,
+    explicitTags: explicitTags,
+  );
+
+  /// Та же запись с обновлённым списком вложений альбома.
+  /// Если в [items] один элемент, пост становится обычным одиночным фото.
+  Post withAttachments(List<Attachment> items) => Post(
+    id: id,
+    kind: kind,
+    createdAt: createdAt,
+    senderDevice: senderDevice,
+    text: text,
+    attachment: items.isNotEmpty ? items.first : null,
+    attachments: items.length > 1 ? List.unmodifiable(items) : const [],
     folder: folder,
     note: note,
     isPinned: isPinned,
@@ -462,6 +511,7 @@ class Post {
     senderDevice: senderDevice,
     text: text,
     attachment: attachment,
+    attachments: attachments,
     folder: folder,
     note: note,
     isPinned: isPinned,
@@ -476,22 +526,28 @@ class Post {
     senderDevice: senderDevice,
     text: text,
     attachment: attachment,
+    attachments: attachments,
     folder: folder,
     note: note,
     isPinned: isPinned,
     explicitTags: tags,
   );
 
-  Map<String, dynamic> toJson() => {
-    'v': 1,
-    'id': id,
-    'kind': kind.name,
-    'ts': createdAt.toUtc().millisecondsSinceEpoch,
-    'from': senderDevice,
-    'text': text,
-    if (attachment != null) 'file': attachment!.toJson(),
-    if (folder != null) 'folder': folder!.toJson(),
-    if (isPinned) 'pinned': true,
-    if (explicitTags.isNotEmpty) 'tags': explicitTags,
-  };
+  Map<String, dynamic> toJson() {
+    final primary = attachments.isNotEmpty ? attachments.first : attachment;
+    return {
+      'v': 1,
+      'id': id,
+      'kind': kind.name,
+      'ts': createdAt.toUtc().millisecondsSinceEpoch,
+      'from': senderDevice,
+      'text': text,
+      if (primary != null) 'file': primary.toJson(),
+      if (attachments.length > 1)
+        'files': [for (final a in attachments) a.toJson()],
+      if (folder != null) 'folder': folder!.toJson(),
+      if (isPinned) 'pinned': true,
+      if (explicitTags.isNotEmpty) 'tags': explicitTags,
+    };
+  }
 }

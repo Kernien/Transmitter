@@ -69,6 +69,14 @@ abstract interface class PostRepository {
     bool Function()? isCancelled,
   });
 
+  /// Отправляет альбом из нескольких изображений (до [Post.maxAlbumSize]) одним постом.
+  Future<Post> sendAlbum({
+    required List<PickedFile> files,
+    String caption = '',
+    ProgressCallback? onProgress,
+    bool Function()? isCancelled,
+  });
+
   Future<Uint8List> downloadAttachment(
     Attachment attachment, {
     ProgressCallback? onProgress,
@@ -160,6 +168,31 @@ abstract interface class PostRepository {
     String targetSubdir = '',
     ProgressCallback? onProgress,
     bool Function()? isCancelled,
+  });
+
+  /// Добавляет новые изображения [files] в существующий пост (одиночное фото
+  /// или альбом), не превышая [Post.maxAlbumSize].
+  Future<Post> addAlbumPhotos({
+    required Post post,
+    required List<PickedFile> files,
+    ProgressCallback? onProgress,
+    bool Function()? isCancelled,
+  });
+
+  /// Удаляет одно фото [attachmentId] из альбома (и из облака).
+  /// Если остаётся одно фото — пост становится обычным одиночным фото;
+  /// если фото не осталось — удаляет пост и возвращает `null`.
+  Future<Post?> removeAlbumPhoto({
+    required Post post,
+    required String attachmentId,
+  });
+
+  /// Заменяет одно фото [attachmentId] в альбоме (или одиночном посте) новым файлом [file].
+  Future<Post> replaceAlbumPhoto({
+    required Post post,
+    required String attachmentId,
+    required PickedFile file,
+    ProgressCallback? onProgress,
   });
 }
 

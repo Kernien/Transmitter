@@ -276,7 +276,7 @@ class BoardPublisher {
     final files = <String, String>{};
     for (final post in posts) {
       final attachments = [
-        if (post.attachment != null) post.attachment!,
+        ...post.allAttachments,
         if (post.folder != null)
           ...post.folder!.files.map((e) => e.toAttachment()),
       ];

@@ -22,6 +22,8 @@ enum _PostAction {
   tags,
   share,
   save,
+  saveAllPhotos,
+  addPhotos,
   openFolder,
   openWith,
   edit,
@@ -74,11 +76,16 @@ class PostTile extends StatelessWidget {
     if (!readOnly) _PostAction.note,
     if (!readOnly && showTags) _PostAction.tags,
     if (canShare) _PostAction.share,
-    if (post.attachment != null) ...[
+    if (post.isAlbum) ...[
+      _PostAction.saveAllPhotos,
+      if (!readOnly && post.allAttachments.length < Post.maxAlbumSize)
+        _PostAction.addPhotos,
+    ] else if (post.attachment != null) ...[
       _PostAction.save,
       if (canOpen) _PostAction.openWith,
       if (!readOnly) ...[
         if (post.attachment!.isReadable) _PostAction.edit,
+        if (post.attachment!.isImage) _PostAction.addPhotos,
         _PostAction.replaceFile,
         _PostAction.rename,
       ],
@@ -298,7 +305,8 @@ class PostTile extends StatelessWidget {
         ),
       ],
     ),
-    PostKind.file => _FileContent(post: post),
+    PostKind.file =>
+      post.isAlbum ? _AlbumContent(post: post) : _FileContent(post: post),
     PostKind.folder => _FolderContent(post: post),
   };
 
@@ -341,6 +349,18 @@ class PostTile extends StatelessWidget {
         } else {
           await _save(context, post);
         }
+      case _PostAction.saveAllPhotos:
+        if (await feed.saveAllAlbumPhotos(
+          post,
+          folderName: l.albumFolderDefaultName,
+          onConflict: (info) => showFolderConflictDialog(context, info),
+        )) {
+          messenger.showSnackBar(
+            SnackBar(content: Text(l.savedFolder(l.albumFolderDefaultName))),
+          );
+        }
+      case _PostAction.addPhotos:
+        await feed.pickAndAddAlbumPhotos(post);
       case _PostAction.edit:
         await TextViewerScreen.open(context, feed, post, initialEdit: true);
       case _PostAction.replaceFile:
@@ -560,6 +580,14 @@ class _ActionLabel extends StatelessWidget {
         Icons.download,
         isFolder ? l.saveFolder : l.actionSaveFile,
       ),
+      _PostAction.saveAllPhotos => (
+        Icons.download_for_offline_outlined,
+        l.saveAllPhotos,
+      ),
+      _PostAction.addPhotos => (
+        Icons.add_photo_alternate_outlined,
+        l.addPhotos,
+      ),
       _PostAction.openWith => (Icons.open_in_new, l.openWith),
       _PostAction.edit => (Icons.edit, l.editText),
       _PostAction.replaceFile => (Icons.find_replace_outlined, l.replaceFile),
@@ -578,6 +606,280 @@ class _ActionLabel extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Сетка-коллаж альбома из 2–10 фотографий в стиле Telegram.
+class _AlbumContent extends StatelessWidget {
+  const _AlbumContent({required this.post});
+
+  final Post post;
+
+  static const double _gap = 2;
+
+  @override
+  Widget build(BuildContext context) {
+    final attachments = post.allAttachments;
+    final transfer = context.select(
+      (FeedController f) => f.transferProgress(post),
+    );
+    final isPending = post.id.startsWith('pending_');
+
+    Widget grid;
+    final count = attachments.length;
+    if (count == 2) {
+      grid = SizedBox(
+        height: 190,
+        child: Row(
+          children: [
+            Expanded(child: _tile(context, attachments[0], 0, isPending)),
+            const SizedBox(width: _gap),
+            Expanded(child: _tile(context, attachments[1], 1, isPending)),
+          ],
+        ),
+      );
+    } else if (count == 3) {
+      grid = SizedBox(
+        height: 220,
+        child: Row(
+          children: [
+            Expanded(
+              flex: 3,
+              child: _tile(context, attachments[0], 0, isPending),
+            ),
+            const SizedBox(width: _gap),
+            Expanded(
+              flex: 2,
+              child: Column(
+                children: [
+                  Expanded(child: _tile(context, attachments[1], 1, isPending)),
+                  const SizedBox(height: _gap),
+                  Expanded(child: _tile(context, attachments[2], 2, isPending)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    } else if (count == 4) {
+      grid = SizedBox(
+        height: 240,
+        child: Column(
+          children: [
+            Expanded(child: _row(context, attachments, 0, 2, isPending)),
+            const SizedBox(height: _gap),
+            Expanded(child: _row(context, attachments, 2, 2, isPending)),
+          ],
+        ),
+      );
+    } else {
+      // 5–10 фото: аккуратное разбиение на 2–3 ряда по 2/3/4 снимка.
+      final rowCounts = switch (count) {
+        5 => const [2, 3],
+        6 => const [3, 3],
+        7 => const [2, 2, 3],
+        8 => const [2, 3, 3],
+        9 => const [3, 3, 3],
+        _ => const [3, 3, 4],
+      };
+      final rowHeight = rowCounts.length == 2 ? 125.0 : 105.0;
+      var offset = 0;
+      final rows = <Widget>[];
+      for (var r = 0; r < rowCounts.length; r++) {
+        if (r > 0) rows.add(const SizedBox(height: _gap));
+        final rc = rowCounts[r];
+        rows.add(
+          SizedBox(
+            height: rowHeight,
+            child: _row(context, attachments, offset, rc, isPending),
+          ),
+        );
+        offset += rc;
+      }
+      grid = Column(mainAxisSize: MainAxisSize.min, children: rows);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: Stack(
+              children: [
+                grid,
+                if (transfer != null)
+                  Positioned.fill(
+                    child: ColoredBox(
+                      color: Colors.black38,
+                      child: Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            CircularProgressIndicator(
+                              value: transfer.fraction > 0
+                                  ? transfer.fraction
+                                  : null,
+                              color: Colors.white,
+                            ),
+                            if (isPending) ...[
+                              const SizedBox(height: 6),
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.close,
+                                  color: Colors.white,
+                                ),
+                                onPressed: () => context
+                                    .read<FeedController>()
+                                    .cancelTransfer(post.id),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        if (post.text.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(post.text),
+        ],
+      ],
+    );
+  }
+
+  Widget _row(
+    BuildContext context,
+    List<Attachment> list,
+    int start,
+    int length,
+    bool isPending,
+  ) {
+    final children = <Widget>[];
+    for (var i = 0; i < length; i++) {
+      if (i > 0) children.add(const SizedBox(width: _gap));
+      final idx = start + i;
+      children.add(Expanded(child: _tile(context, list[idx], idx, isPending)));
+    }
+    return Row(children: children);
+  }
+
+  Widget _tile(
+    BuildContext context,
+    Attachment attachment,
+    int index,
+    bool isPending,
+  ) {
+    final feed = context.read<FeedController>();
+    final theme = Theme.of(context);
+    return GestureDetector(
+      onTap: isPending
+          ? null
+          : () => ImageViewerScreen.open(
+              context,
+              feed,
+              post,
+              initialIndex: index,
+            ),
+      child: _AlbumThumb(
+        key: ValueKey(attachment.id),
+        feed: feed,
+        attachment: attachment,
+        placeholderColor: theme.colorScheme.surfaceContainerHighest,
+      ),
+    );
+  }
+}
+
+class _AlbumThumb extends StatefulWidget {
+  const _AlbumThumb({
+    super.key,
+    required this.feed,
+    required this.attachment,
+    required this.placeholderColor,
+  });
+
+  final FeedController feed;
+  final Attachment attachment;
+  final Color placeholderColor;
+
+  @override
+  State<_AlbumThumb> createState() => _AlbumThumbState();
+}
+
+class _AlbumThumbState extends State<_AlbumThumb> {
+  Future<List<int>>? _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _init();
+  }
+
+  @override
+  void didUpdateWidget(covariant _AlbumThumb oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.attachment.id != widget.attachment.id) {
+      _init();
+    }
+  }
+
+  void _init() {
+    final cached = widget.feed.previews.peek(widget.attachment);
+    if (cached == null) {
+      _future = widget.feed.previews.load(widget.attachment);
+    } else {
+      _future = null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cached = widget.feed.previews.peek(widget.attachment);
+    if (cached != null) {
+      return Image.memory(
+        cached,
+        fit: BoxFit.cover,
+        width: double.infinity,
+        height: double.infinity,
+        errorBuilder: (_, _, _) => _placeholder(),
+      );
+    }
+    return FutureBuilder(
+      future: _future,
+      builder: (context, snapshot) {
+        final bytes = widget.feed.previews.peek(widget.attachment);
+        if (bytes != null) {
+          return Image.memory(
+            bytes,
+            fit: BoxFit.cover,
+            width: double.infinity,
+            height: double.infinity,
+            errorBuilder: (_, _, _) => _placeholder(),
+          );
+        }
+        return _placeholder(
+          showSpinner: snapshot.connectionState == ConnectionState.waiting,
+        );
+      },
+    );
+  }
+
+  Widget _placeholder({bool showSpinner = false}) => ColoredBox(
+    color: widget.placeholderColor,
+    child: Center(
+      child: showSpinner
+          ? const SizedBox.square(
+              dimension: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.image_outlined, size: 22),
+    ),
+  );
 }
 
 /// Карточка прикреплённой папки: иконка, название, число файлов, общий размер

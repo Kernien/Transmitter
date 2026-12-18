@@ -336,7 +336,7 @@ void main() {
       feed.dispose();
     });
 
-    test('несколько фото из Галереи сразу появляются на доске и уходят по очереди', () async {
+    test('несколько фото из Галереи объединяются в один пост-альбом', () async {
       final gallery = _FakeMediaPicker()
         ..nextPicks = [
           PickedFile(name: 'IMG_1.jpg', bytes: bytes, mimeType: 'image/jpeg'),
@@ -354,21 +354,22 @@ void main() {
         pollInterval: const Duration(hours: 1),
       );
 
-      List<String>? initialIds;
+      String? initialId;
       feed.addListener(() {
-        if (initialIds == null && feed.posts.length == 2) {
-          initialIds = feed.posts.map((p) => p.id).toList();
+        if (initialId == null && feed.posts.isNotEmpty) {
+          initialId = feed.posts.first.id;
         }
       });
 
       expect(await feed.attachMedia(caption: 'альбом'), isTrue);
-      expect(initialIds, hasLength(2));
-      expect(initialIds!.every((id) => id.startsWith('pending_')), isTrue);
-      expect(feed.posts.map((p) => p.attachment!.fileName), [
+      expect(initialId?.startsWith('pending_'), isTrue);
+      expect(feed.posts, hasLength(1));
+      expect(feed.posts.single.isAlbum, isTrue);
+      expect(feed.posts.single.allAttachments.map((a) => a.fileName), [
         'IMG_1.jpg',
         'IMG_2.jpg',
       ]);
-      expect(feed.posts.map((p) => p.text), ['альбом', '']);
+      expect(feed.posts.single.text, 'альбом');
       expect(feed.error, isNull);
       feed.dispose();
     });

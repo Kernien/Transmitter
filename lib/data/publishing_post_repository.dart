@@ -239,6 +239,59 @@ class PublishingPostRepository implements PostRepository {
   );
 
   @override
+  Future<Post> sendAlbum({
+    required List<PickedFile> files,
+    String caption = '',
+    ProgressCallback? onProgress,
+    bool Function()? isCancelled,
+  }) => _changed(
+    _inner.sendAlbum(
+      files: files,
+      caption: caption,
+      onProgress: onProgress,
+      isCancelled: isCancelled,
+    ),
+  );
+
+  @override
+  Future<Post> addAlbumPhotos({
+    required Post post,
+    required List<PickedFile> files,
+    ProgressCallback? onProgress,
+    bool Function()? isCancelled,
+  }) => _changed(
+    _inner.addAlbumPhotos(
+      post: post,
+      files: files,
+      onProgress: onProgress,
+      isCancelled: isCancelled,
+    ),
+  );
+
+  @override
+  Future<Post?> removeAlbumPhoto({
+    required Post post,
+    required String attachmentId,
+  }) => _changed(
+    _inner.removeAlbumPhoto(post: post, attachmentId: attachmentId),
+  );
+
+  @override
+  Future<Post> replaceAlbumPhoto({
+    required Post post,
+    required String attachmentId,
+    required PickedFile file,
+    ProgressCallback? onProgress,
+  }) => _changed(
+    _inner.replaceAlbumPhoto(
+      post: post,
+      attachmentId: attachmentId,
+      file: file,
+      onProgress: onProgress,
+    ),
+  );
+
+  @override
   Future<Post> addFilesToFolder({
     required Post post,
     required List<PickedFile> files,
