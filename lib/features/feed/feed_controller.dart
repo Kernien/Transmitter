@@ -122,8 +122,11 @@ class FeedController extends ChangeNotifier {
 
   // ---- Выделение нескольких постов ----
 
+  String? _lastSelectedPostId;
+
   bool get isSelecting => _selected.isNotEmpty;
   int get selectedCount => _selected.length;
+  Set<String> get selectedIds => Set.unmodifiable(_selected);
 
   /// Идёт групповое скачивание или удаление.
   bool get isBulkBusy => _bulkBusy;
@@ -131,17 +134,80 @@ class FeedController extends ChangeNotifier {
   bool isSelected(Post post) => _selected.contains(post.id);
 
   void toggleSelection(Post post) {
+    if (post.id.startsWith('pending_')) return;
     if (!_selected.remove(post.id)) _selected.add(post.id);
+    _lastSelectedPostId = post.id;
+    _notify();
+  }
+
+  /// Переключает выделение поста; если зажат Shift и уже есть выделенные
+  /// посты, выделяет весь диапазон между последним выбранным и [post].
+  void toggleSelectionWithRange(
+    Post post,
+    List<Post> orderedPosts, {
+    required bool shiftPressed,
+  }) {
+    if (shiftPressed && isSelecting && _lastSelectedPostId != null) {
+      final from = orderedPosts.indexWhere((p) => p.id == _lastSelectedPostId);
+      final to = orderedPosts.indexWhere((p) => p.id == post.id);
+      if (from >= 0 && to >= 0) {
+        selectRange(orderedPosts, from, to, select: true);
+        return;
+      }
+    }
+    toggleSelection(post);
+  }
+
+  /// Выделяет или снимает выделение со всех постов в диапазоне [fromIndex]..[toIndex]
+  /// списка [orderedPosts] поверх базового набора [baseSelection] (для drag-to-select).
+  void selectRange(
+    List<Post> orderedPosts,
+    int fromIndex,
+    int toIndex, {
+    required bool select,
+    Set<String>? baseSelection,
+  }) {
+    if (orderedPosts.isEmpty) return;
+    final start = (fromIndex < toIndex ? fromIndex : toIndex).clamp(
+      0,
+      orderedPosts.length - 1,
+    );
+    final end = (fromIndex > toIndex ? fromIndex : toIndex).clamp(
+      0,
+      orderedPosts.length - 1,
+    );
+    final next = Set<String>.from(baseSelection ?? _selected);
+    for (var i = start; i <= end; i++) {
+      final id = orderedPosts[i].id;
+      if (id.startsWith('pending_')) continue;
+      if (select) {
+        next.add(id);
+      } else {
+        next.remove(id);
+      }
+    }
+    if (next.length == _selected.length && _selected.containsAll(next)) {
+      return;
+    }
+    _selected
+      ..clear()
+      ..addAll(next);
+    if (toIndex >= 0 && toIndex < orderedPosts.length) {
+      _lastSelectedPostId = orderedPosts[toIndex].id;
+    }
     _notify();
   }
 
   void selectAll() {
-    _selected.addAll(_posts.map((p) => p.id));
+    _selected.addAll(
+      _posts.where((p) => !p.id.startsWith('pending_')).map((p) => p.id),
+    );
     _notify();
   }
 
   void clearSelection() {
     _selected.clear();
+    _lastSelectedPostId = null;
     _notify();
   }
 

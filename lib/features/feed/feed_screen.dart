@@ -1,7 +1,10 @@
 import 'dart:async';
 
 import 'package:desktop_drop/desktop_drop.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../app/app_config.dart';
@@ -926,15 +929,268 @@ class _FeedBody extends StatelessWidget {
     }
 
     final isFiltered = q.isNotEmpty || tagFilter != null;
-    return ListView.builder(
+    final orderedPosts = !isFiltered
+        ? filtered.reversed.toList()
+        : filtered;
+    return _DragSelectFeedList(
+      feed: feed,
+      orderedPosts: orderedPosts,
       reverse: !isFiltered,
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      itemCount: filtered.length,
-      itemBuilder: (context, i) {
-        final post =
-            !isFiltered ? filtered[filtered.length - 1 - i] : filtered[i];
-        return PostTile(post: post, onTagTap: onSelectTag);
+      onTagTap: onSelectTag,
+    );
+  }
+}
+
+class _PostHitTag {
+  const _PostHitTag(this.index);
+  final int index;
+}
+
+/// Список постов ленты с поддержкой выделения проведением (drag-to-select),
+/// как в Telegram Desktop и Telegram Mobile:
+/// - мышью: зажмите ЛКМ и проведите по постам вверх или вниз;
+/// - на сенсорном экране: долгое нажатие на посте и проведение пальцем;
+/// - Shift+клик в режиме выделения выделяет диапазон постов.
+class _DragSelectFeedList extends StatefulWidget {
+  const _DragSelectFeedList({
+    required this.feed,
+    required this.orderedPosts,
+    required this.reverse,
+    required this.onTagTap,
+  });
+
+  final FeedController feed;
+  final List<Post> orderedPosts;
+  final bool reverse;
+  final ValueChanged<String?> onTagTap;
+
+  @override
+  State<_DragSelectFeedList> createState() => _DragSelectFeedListState();
+}
+
+class _DragSelectFeedListState extends State<_DragSelectFeedList> {
+  final _listKey = GlobalKey();
+  final _scrollController = ScrollController();
+
+  int? _mousePointer;
+  Offset? _mouseDownPos;
+  int? _mouseDownIndex;
+
+  bool _isDragging = false;
+  bool _isTouchDragging = false;
+  int? _anchorIndex;
+  bool _dragSelectValue = true;
+  Set<String> _baseSelection = const {};
+  Offset? _lastDragGlobalPos;
+  double _autoScrollVelocity = 0;
+  Timer? _autoScrollTimer;
+
+  @override
+  void dispose() {
+    _autoScrollTimer?.cancel();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  int? _hitTestPostIndex(Offset globalPosition) {
+    final box = _listKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return null;
+    final local = box.globalToLocal(globalPosition);
+    final clamped = Offset(
+      local.dx.clamp(0.0, box.size.width),
+      local.dy.clamp(0.0, box.size.height),
+    );
+    final result = BoxHitTestResult();
+    box.hitTest(result, position: clamped);
+    for (final entry in result.path) {
+      final target = entry.target;
+      if (target is RenderMetaData && target.metaData is _PostHitTag) {
+        return (target.metaData as _PostHitTag).index;
+      }
+    }
+    return null;
+  }
+
+  void _startDragAt(int index, Offset globalPosition, {required bool isTouch}) {
+    if (index < 0 || index >= widget.orderedPosts.length) return;
+    final post = widget.orderedPosts[index];
+    if (post.id.startsWith('pending_')) return;
+
+    _anchorIndex = index;
+    _baseSelection = Set<String>.from(widget.feed.selectedIds);
+    _dragSelectValue = !widget.feed.isSelected(post);
+    _lastDragGlobalPos = globalPosition;
+    setState(() {
+      _isDragging = true;
+      _isTouchDragging = isTouch;
+    });
+    if (isTouch) {
+      HapticFeedback.selectionClick();
+    }
+    widget.feed.selectRange(
+      widget.orderedPosts,
+      index,
+      index,
+      select: _dragSelectValue,
+      baseSelection: _baseSelection,
+    );
+  }
+
+  void _updateDragAt(Offset globalPosition) {
+    if (!_isDragging || _anchorIndex == null) return;
+    _lastDragGlobalPos = globalPosition;
+    final currentIndex = _hitTestPostIndex(globalPosition);
+    if (currentIndex != null) {
+      widget.feed.selectRange(
+        widget.orderedPosts,
+        _anchorIndex!,
+        currentIndex,
+        select: _dragSelectValue,
+        baseSelection: _baseSelection,
+      );
+    }
+    _updateAutoScroll(globalPosition);
+  }
+
+  void _updateAutoScroll(Offset globalPosition) {
+    final box = _listKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize || !_scrollController.hasClients) return;
+    final localY = box.globalToLocal(globalPosition).dy;
+    const edgeZone = 48.0;
+    final height = box.size.height;
+
+    double velocity = 0;
+    if (localY < edgeZone) {
+      final factor = ((edgeZone - localY) / edgeZone).clamp(0.0, 1.0);
+      velocity = (widget.reverse ? 1 : -1) * (4 + 14 * factor);
+    } else if (localY > height - edgeZone) {
+      final factor = ((localY - (height - edgeZone)) / edgeZone).clamp(0.0, 1.0);
+      velocity = (widget.reverse ? -1 : 1) * (4 + 14 * factor);
+    }
+
+    _autoScrollVelocity = velocity;
+    if (velocity == 0) {
+      _autoScrollTimer?.cancel();
+      _autoScrollTimer = null;
+      return;
+    }
+
+    _autoScrollTimer ??= Timer.periodic(const Duration(milliseconds: 16), (_) {
+      if (!_isDragging || !_scrollController.hasClients) {
+        _autoScrollTimer?.cancel();
+        _autoScrollTimer = null;
+        return;
+      }
+      final pos = _scrollController.position;
+      final next = (pos.pixels + _autoScrollVelocity).clamp(
+        pos.minScrollExtent,
+        pos.maxScrollExtent,
+      );
+      if ((next - pos.pixels).abs() < 0.5) return;
+      _scrollController.jumpTo(next);
+      final lastPos = _lastDragGlobalPos;
+      if (lastPos != null) {
+        final idx = _hitTestPostIndex(lastPos);
+        if (idx != null && _anchorIndex != null) {
+          widget.feed.selectRange(
+            widget.orderedPosts,
+            _anchorIndex!,
+            idx,
+            select: _dragSelectValue,
+            baseSelection: _baseSelection,
+          );
+        }
+      }
+    });
+  }
+
+  void _endDrag() {
+    _autoScrollTimer?.cancel();
+    _autoScrollTimer = null;
+    _mousePointer = null;
+    _mouseDownPos = null;
+    _mouseDownIndex = null;
+    _anchorIndex = null;
+    _lastDragGlobalPos = null;
+    if (_isDragging || _isTouchDragging) {
+      setState(() {
+        _isDragging = false;
+        _isTouchDragging = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (event) {
+        if (event.kind == PointerDeviceKind.mouse &&
+            event.buttons == kPrimaryMouseButton) {
+          _mousePointer = event.pointer;
+          _mouseDownPos = event.position;
+          _mouseDownIndex = _hitTestPostIndex(event.position);
+        } else if (event.kind != PointerDeviceKind.mouse) {
+          _lastDragGlobalPos = event.position;
+        }
       },
+      onPointerMove: (event) {
+        if (_isTouchDragging) {
+          _updateDragAt(event.position);
+          return;
+        }
+        if (event.pointer == _mousePointer && _mouseDownPos != null) {
+          if (!_isDragging) {
+            if ((event.position - _mouseDownPos!).distance >= kTouchSlop) {
+              final startIdx =
+                  _mouseDownIndex ?? _hitTestPostIndex(event.position);
+              if (startIdx != null) {
+                _startDragAt(startIdx, event.position, isTouch: false);
+                _updateDragAt(event.position);
+              }
+            }
+          } else {
+            _updateDragAt(event.position);
+          }
+        }
+      },
+      onPointerUp: (_) => _endDrag(),
+      onPointerCancel: (_) => _endDrag(),
+      child: KeyedSubtree(
+        key: _listKey,
+        child: ListView.builder(
+          controller: _scrollController,
+          reverse: widget.reverse,
+          physics: _isTouchDragging
+              ? const NeverScrollableScrollPhysics()
+              : null,
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          itemCount: widget.orderedPosts.length,
+          itemBuilder: (context, i) {
+            final post = widget.orderedPosts[i];
+            return MetaData(
+              metaData: _PostHitTag(i),
+              behavior: HitTestBehavior.translucent,
+              child: PostTile(
+                post: post,
+                onTagTap: widget.onTagTap,
+                onSelectTap: () {
+                  final shift = HardwareKeyboard.instance.isShiftPressed;
+                  widget.feed.toggleSelectionWithRange(
+                    post,
+                    widget.orderedPosts,
+                    shiftPressed: shift,
+                  );
+                },
+                onLongPressDragStart: () {
+                  final pos = _lastDragGlobalPos ?? _mouseDownPos ?? Offset.zero;
+                  _startDragAt(i, pos, isTouch: true);
+                },
+              ),
+            );
+          },
+        ),
+      ),
     );
   }
 }

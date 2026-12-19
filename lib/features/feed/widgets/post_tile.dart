@@ -42,10 +42,22 @@ enum _PostAction {
 /// нажатие выделяет пост (см. режим выделения в FeedController), остальные
 /// действия — через кнопку ⋮.
 class PostTile extends StatelessWidget {
-  const PostTile({super.key, required this.post, this.onTagTap});
+  const PostTile({
+    super.key,
+    required this.post,
+    this.onTagTap,
+    this.onSelectTap,
+    this.onLongPressDragStart,
+  });
 
   final Post post;
   final ValueChanged<String>? onTagTap;
+
+  /// Пользовательский обработчик клика в режиме выделения (например, Shift+клик).
+  final VoidCallback? onSelectTap;
+
+  /// Вызывается при долгом нажатии (для запуска drag-to-select на тач-экранах).
+  final VoidCallback? onLongPressDragStart;
 
   List<PopupMenuEntry<_PostAction>> _buildMenuItems(BuildContext context) {
     final feed = context.read<FeedController>();
@@ -128,7 +140,7 @@ class PostTile extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: selecting
-            ? toggle
+            ? (onSelectTap ?? toggle)
             : isPending
             ? null
             : switch (post.kind) {
@@ -161,7 +173,7 @@ class PostTile extends StatelessWidget {
                 ),
                 PostKind.text => null,
               },
-        onLongPress: toggle,
+        onLongPress: isPending ? null : (onLongPressDragStart ?? toggle),
         onSecondaryTapUp: (!selecting && !isPending)
             ? (details) async {
                 final overlay = Overlay.of(context)
@@ -310,8 +322,9 @@ class PostTile extends StatelessWidget {
         ),
       ],
     ),
-    PostKind.file =>
-      post.isAlbum ? _AlbumContent(post: post) : _FileContent(post: post),
+    PostKind.file => post.isAlbum
+        ? _AlbumContent(post: post, onSelectTap: onSelectTap)
+        : _FileContent(post: post),
     PostKind.folder => _FolderContent(post: post),
   };
 
@@ -621,9 +634,10 @@ class _ActionLabel extends StatelessWidget {
 
 /// Сетка-коллаж альбома из 2–10 фотографий в стиле Telegram.
 class _AlbumContent extends StatelessWidget {
-  const _AlbumContent({required this.post});
+  const _AlbumContent({required this.post, this.onSelectTap});
 
   final Post post;
+  final VoidCallback? onSelectTap;
 
   static const double _gap = 2;
 
@@ -786,9 +800,12 @@ class _AlbumContent extends StatelessWidget {
     bool isPending,
   ) {
     final feed = context.read<FeedController>();
+    final selecting = context.select<FeedController, bool>((f) => f.isSelecting);
     final theme = Theme.of(context);
     return GestureDetector(
-      onTap: isPending
+      onTap: selecting
+          ? (onSelectTap ?? () => feed.toggleSelection(post))
+          : isPending
           ? null
           : () => ImageViewerScreen.open(
               context,
