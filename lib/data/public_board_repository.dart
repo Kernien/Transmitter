@@ -310,6 +310,13 @@ class PublicBoardRepository implements PostRepository {
     ProgressCallback? onProgress,
   }) => _readOnly();
 
+  @override
+  Future<Post> updateAlbum({
+    required Post post,
+    List<Attachment>? attachments,
+    String? text,
+  }) => _readOnly();
+
   static Never _readOnly() =>
       throw UnsupportedError('Public board is read-only');
 }

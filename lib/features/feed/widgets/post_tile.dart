@@ -8,6 +8,7 @@ import '../../../app/l10n.dart';
 import '../../../domain/post.dart';
 import '../../vaults/manage_tags_dialog.dart';
 import '../attachment_previews.dart';
+import '../album_editor_screen.dart';
 import '../feed_controller.dart';
 import '../folder_viewer_screen.dart';
 import 'folder_conflict_dialog.dart';
@@ -23,6 +24,8 @@ enum _PostAction {
   share,
   save,
   saveAllPhotos,
+  editAlbum,
+  editPhoto,
   addPhotos,
   openFolder,
   openWith,
@@ -78,6 +81,7 @@ class PostTile extends StatelessWidget {
     if (canShare) _PostAction.share,
     if (post.isAlbum) ...[
       _PostAction.saveAllPhotos,
+      if (!readOnly) _PostAction.editAlbum,
       if (!readOnly && post.allAttachments.length < Post.maxAlbumSize)
         _PostAction.addPhotos,
     ] else if (post.attachment != null) ...[
@@ -85,6 +89,7 @@ class PostTile extends StatelessWidget {
       if (canOpen) _PostAction.openWith,
       if (!readOnly) ...[
         if (post.attachment!.isReadable) _PostAction.edit,
+        if (post.attachment!.isImage) _PostAction.editPhoto,
         if (post.attachment!.isImage) _PostAction.addPhotos,
         _PostAction.replaceFile,
         _PostAction.rename,
@@ -359,6 +364,10 @@ class PostTile extends StatelessWidget {
             SnackBar(content: Text(l.savedFolder(l.albumFolderDefaultName))),
           );
         }
+      case _PostAction.editAlbum:
+        await AlbumEditorScreen.open(context, feed, post);
+      case _PostAction.editPhoto:
+        await ImageViewerScreen.open(context, feed, post);
       case _PostAction.addPhotos:
         await feed.pickAndAddAlbumPhotos(post);
       case _PostAction.edit:
@@ -584,6 +593,8 @@ class _ActionLabel extends StatelessWidget {
         Icons.download_for_offline_outlined,
         l.saveAllPhotos,
       ),
+      _PostAction.editAlbum => (Icons.edit_outlined, l.editAlbum),
+      _PostAction.editPhoto => (Icons.edit_outlined, l.editPhoto),
       _PostAction.addPhotos => (
         Icons.add_photo_alternate_outlined,
         l.addPhotos,

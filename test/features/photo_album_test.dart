@@ -213,4 +213,69 @@ void main() {
     expect(find.byIcon(Icons.flip), findsOneWidget);
     expect(find.byIcon(Icons.delete_outline), findsOneWidget);
   });
+
+  testWidgets('контекстное меню альбома открывает «Изменить альбом» с правкой подписи и порядка', (
+    tester,
+  ) async {
+    final cloud = InMemoryCloudStorage();
+    final repo = EncryptedCloudPostRepository(
+      storage: cloud,
+      vaultId: 'v_edit_album',
+      cipher: AesGcmCipher(List<int>.filled(32, 6)),
+      deviceName: 'PC',
+    );
+    final png = _makePng(2, 2);
+    final feed = FeedController(
+      repo,
+      files: FakeFileTransferService(),
+      pollInterval: const Duration(hours: 1),
+    );
+    addTearDown(feed.dispose);
+
+    await feed.sendAlbum([
+      PickedFile(name: 'first.png', bytes: png, mimeType: 'image/png'),
+      PickedFile(name: 'second.png', bytes: png, mimeType: 'image/png'),
+    ], caption: 'Старая подпись');
+    final album = feed.posts.single;
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: feed,
+        child: MaterialApp(
+          locale: const Locale('ru'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: PostTile(post: album)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Открываем меню поста и выбираем «Изменить альбом».
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    expect(find.text('Изменить альбом'), findsOneWidget);
+
+    await tester.tap(find.text('Изменить альбом'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('first.png'), findsOneWidget);
+    expect(find.text('second.png'), findsOneWidget);
+    expect(find.byIcon(Icons.rotate_left), findsNWidgets(2));
+
+    // Меняем подпись и сохраняем.
+    await tester.enterText(find.byType(TextField), 'Новая подпись');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+
+    expect(feed.posts.single.text, 'Новая подпись');
+
+    // Меняем порядок фото через updateAlbum.
+    final reordered = await feed.updateAlbum(
+      feed.posts.single,
+      attachments: feed.posts.single.allAttachments.reversed.toList(),
+    );
+    expect(reordered!.allAttachments.first.fileName, 'second.png');
+  });
 }

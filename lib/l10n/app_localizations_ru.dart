@@ -1001,6 +1001,18 @@ class AppLocalizationsRu extends AppLocalizations {
       'Не удалось отредактировать этот формат изображения.';
 
   @override
+  String get editAlbum => 'Изменить альбом';
+
+  @override
+  String get editPhoto => 'Редактировать фото';
+
+  @override
+  String get albumCaptionHint => 'Подпись (необязательно)';
+
+  @override
+  String get albumReorderHint => 'Перетащите фото, чтобы изменить порядок';
+
+  @override
   String get advancedFeaturesTitle => 'Дополнительные функции';
 
   @override

@@ -292,6 +292,15 @@ class PublishingPostRepository implements PostRepository {
   );
 
   @override
+  Future<Post> updateAlbum({
+    required Post post,
+    List<Attachment>? attachments,
+    String? text,
+  }) => _changed(
+    _inner.updateAlbum(post: post, attachments: attachments, text: text),
+  );
+
+  @override
   Future<Post> addFilesToFolder({
     required Post post,
     required List<PickedFile> files,

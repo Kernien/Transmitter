@@ -556,6 +556,18 @@ class EncryptedCloudPostRepository implements PostRepository {
     return updated;
   }
 
+  @override
+  Future<Post> updateAlbum({
+    required Post post,
+    List<Attachment>? attachments,
+    String? text,
+  }) {
+    var next = post;
+    if (attachments != null) next = next.withAttachments(attachments);
+    if (text != null) next = next.withText(text.trim());
+    return _replacePostRecord(post, next);
+  }
+
   Future<List<FolderEntry>> _uploadFolderEntries({
     required List<PickedFile> files,
     ProgressCallback? onProgress,

@@ -996,6 +996,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get photoTransformFailed => 'Could not edit this image format.';
 
   @override
+  String get editAlbum => 'Edit album';
+
+  @override
+  String get editPhoto => 'Edit photo';
+
+  @override
+  String get albumCaptionHint => 'Caption (optional)';
+
+  @override
+  String get albumReorderHint => 'Drag photos to reorder';
+
+  @override
   String get advancedFeaturesTitle => 'Advanced features';
 
   @override

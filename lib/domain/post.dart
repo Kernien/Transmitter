@@ -503,6 +503,21 @@ class Post {
     explicitTags: explicitTags,
   );
 
+  /// Та же запись с обновлённым текстом (подписью).
+  Post withText(String text) => Post(
+    id: id,
+    kind: kind,
+    createdAt: createdAt,
+    senderDevice: senderDevice,
+    text: text,
+    attachment: attachment,
+    attachments: attachments,
+    folder: folder,
+    note: note,
+    isPinned: isPinned,
+    explicitTags: explicitTags,
+  );
+
   /// Та же запись с обновлённой прикреплённой папкой.
   Post withFolder(FolderAttachment folder) => Post(
     id: id,

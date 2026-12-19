@@ -1306,6 +1306,30 @@ class FeedController extends ChangeNotifier {
     }
   }
 
+  /// Обновляет порядок фото и/или подпись альбома (или одиночного фото).
+  Future<Post?> updateAlbum(
+    Post post, {
+    List<Attachment>? attachments,
+    String? text,
+  }) async {
+    if (isReadOnly) return null;
+    try {
+      final updated = await _repository.updateAlbum(
+        post: post,
+        attachments: attachments,
+        text: text,
+      );
+      _posts = [for (final p in _posts) p.id == post.id ? updated : p];
+      _error = null;
+      _notify();
+      return updated;
+    } catch (e) {
+      _error = e;
+      _notify();
+      return null;
+    }
+  }
+
   /// Сохраняет отдельный файл из папки.
   Future<bool> saveFolderEntry(FolderEntry entry) async {
     try {

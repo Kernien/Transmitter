@@ -194,6 +194,13 @@ abstract interface class PostRepository {
     required PickedFile file,
     ProgressCallback? onProgress,
   });
+
+  /// Обновляет порядок фотографий и/или подпись альбома (или фото).
+  Future<Post> updateAlbum({
+    required Post post,
+    List<Attachment>? attachments,
+    String? text,
+  });
 }
 
 /// Исключение при отмене передачи файлов пользователем.

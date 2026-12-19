@@ -1820,6 +1820,30 @@ abstract class AppLocalizations {
   /// **'Could not edit this image format.'**
   String get photoTransformFailed;
 
+  /// No description provided for @editAlbum.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit album'**
+  String get editAlbum;
+
+  /// No description provided for @editPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit photo'**
+  String get editPhoto;
+
+  /// No description provided for @albumCaptionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Caption (optional)'**
+  String get albumCaptionHint;
+
+  /// No description provided for @albumReorderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag photos to reorder'**
+  String get albumReorderHint;
+
   /// No description provided for @advancedFeaturesTitle.
   ///
   /// In en, this message translates to:
