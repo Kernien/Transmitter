@@ -1008,6 +1008,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get albumReorderHint => 'Drag photos to reorder';
 
   @override
+  String albumPreviewTitle(int count) {
+    return 'Send photos ($count)';
+  }
+
+  @override
+  String albumSplitHint(int albums) {
+    return 'Will be sent as $albums albums (up to 10 photos each)';
+  }
+
+  @override
+  String sendCount(int count) {
+    return 'Send ($count)';
+  }
+
+  @override
   String get advancedFeaturesTitle => 'Advanced features';
 
   @override

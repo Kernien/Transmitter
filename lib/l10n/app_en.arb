@@ -381,6 +381,24 @@
   "editPhoto": "Edit photo",
   "albumCaptionHint": "Caption (optional)",
   "albumReorderHint": "Drag photos to reorder",
+  "albumPreviewTitle": "Send photos ({count})",
+  "@albumPreviewTitle": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumSplitHint": "Will be sent as {albums} albums (up to 10 photos each)",
+  "@albumSplitHint": {
+    "placeholders": {
+      "albums": { "type": "int" }
+    }
+  },
+  "sendCount": "Send ({count})",
+  "@sendCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "advancedFeaturesTitle": "Advanced features",
   "advancedFeaturesSubtitleNone": "Basic mode — clean interface",
   "advancedFeaturesSubtitleAll": "All modules enabled",

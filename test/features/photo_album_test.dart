@@ -11,6 +11,7 @@ import 'package:transmitter/core/storage/in_memory_cloud_storage.dart';
 import 'package:transmitter/data/encrypted_cloud_post_repository.dart';
 import 'package:transmitter/domain/post.dart';
 import 'package:transmitter/features/feed/feed_controller.dart';
+import 'package:transmitter/features/feed/widgets/album_compose_dialog.dart';
 import 'package:transmitter/features/feed/widgets/post_tile.dart';
 import 'package:transmitter/l10n/app_localizations.dart';
 
@@ -277,5 +278,88 @@ void main() {
       attachments: feed.posts.single.allAttachments.reversed.toList(),
     );
     expect(reordered!.allAttachments.first.fileName, 'second.png');
+  });
+
+  testWidgets('предпросмотр перед отправкой группы фото: отмена, удаление лишнего и подпись', (
+    tester,
+  ) async {
+    final cloud = InMemoryCloudStorage();
+    final repo = EncryptedCloudPostRepository(
+      storage: cloud,
+      vaultId: 'v_preview',
+      cipher: AesGcmCipher(List<int>.filled(32, 8)),
+      deviceName: 'PC',
+    );
+    final files = FakeFileTransferService();
+    final png = _makePng(2, 2);
+    files.nextPicks = [
+      PickedFile(name: 'one.png', bytes: png, mimeType: 'image/png'),
+      PickedFile(name: 'two.png', bytes: png, mimeType: 'image/png'),
+      PickedFile(name: 'three.png', bytes: png, mimeType: 'image/png'),
+    ];
+    final feed = FeedController(
+      repo,
+      files: files,
+      pollInterval: const Duration(hours: 1),
+    );
+    addTearDown(feed.dispose);
+
+    // 1. Отмена предпросмотра не отправляет посты.
+    final cancelled = await feed.attachFile(
+      onPreviewAlbum: (_, _) async => null,
+    );
+    expect(cancelled, isFalse);
+    expect(feed.posts, isEmpty);
+
+    // 2. Диалог предпросмотра: убираем 1 фото, пишем подпись, нажимаем «Отправить (2)».
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: feed,
+        child: MaterialApp(
+          locale: const Locale('ru'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () {
+                  feed.attachFile(
+                    onPreviewAlbum: (images, caption) => showAlbumComposeDialog(
+                      context,
+                      feed: feed,
+                      initialFiles: images,
+                      initialCaption: caption,
+                    ),
+                  );
+                },
+                child: const Text('pick'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('pick'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Отправка фото (3)'), findsOneWidget);
+    expect(find.text('Отправить (3)'), findsOneWidget);
+
+    // Удаляем первое фото из предпросмотра.
+    await tester.tap(find.byIcon(Icons.close).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Отправить (2)'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'С предпросмотром');
+    await tester.tap(find.text('Отправить (2)'));
+    await tester.pumpAndSettle();
+
+    expect(feed.posts, hasLength(1));
+    expect(feed.posts.single.allAttachments.map((a) => a.fileName), [
+      'two.png',
+      'three.png',
+    ]);
+    expect(feed.posts.single.text, 'С предпросмотром');
   });
 }

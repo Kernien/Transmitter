@@ -1013,6 +1013,21 @@ class AppLocalizationsRu extends AppLocalizations {
   String get albumReorderHint => 'Перетащите фото, чтобы изменить порядок';
 
   @override
+  String albumPreviewTitle(int count) {
+    return 'Отправка фото ($count)';
+  }
+
+  @override
+  String albumSplitHint(int albums) {
+    return 'Будет отправлено как $albums альбома (до 10 фото в каждом)';
+  }
+
+  @override
+  String sendCount(int count) {
+    return 'Отправить ($count)';
+  }
+
+  @override
   String get advancedFeaturesTitle => 'Дополнительные функции';
 
   @override

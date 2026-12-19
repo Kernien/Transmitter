@@ -1844,6 +1844,24 @@ abstract class AppLocalizations {
   /// **'Drag photos to reorder'**
   String get albumReorderHint;
 
+  /// No description provided for @albumPreviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send photos ({count})'**
+  String albumPreviewTitle(int count);
+
+  /// No description provided for @albumSplitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Will be sent as {albums} albums (up to 10 photos each)'**
+  String albumSplitHint(int albums);
+
+  /// No description provided for @sendCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Send ({count})'**
+  String sendCount(int count);
+
   /// No description provided for @advancedFeaturesTitle.
   ///
   /// In en, this message translates to:

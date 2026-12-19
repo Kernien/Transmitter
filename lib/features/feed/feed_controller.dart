@@ -17,6 +17,16 @@ import '../../domain/transfer_progress.dart';
 import 'attachment_previews.dart';
 import 'selection_exporter.dart';
 
+/// Результат предпросмотра группы фото перед отправкой.
+typedef AlbumPreviewResult = ({List<PickedFile> files, String caption});
+
+/// Колбэк предпросмотра группы из 2+ фото перед отправкой (`null` — отмена).
+typedef AlbumPreviewCallback =
+    Future<AlbumPreviewResult?> Function(
+      List<PickedFile> images,
+      String initialCaption,
+    );
+
 /// Состояние ленты одной базы: загрузка, периодический опрос облака,
 /// отправка, удаление постов и сохранение файлов.
 class FeedController extends ChangeNotifier {
@@ -320,9 +330,13 @@ class FeedController extends ChangeNotifier {
   /// Предлагает выбрать один или несколько файлов и отправляет их по очереди
   /// (подпись [caption] прикрепляется к первому отправленному файлу).
   /// Возвращает `true`, если отправлен хотя бы один файл (`false` — отмена или ошибка).
-  Future<bool> attachFile({String caption = ''}) => _attach(
+  Future<bool> attachFile({
+    String caption = '',
+    AlbumPreviewCallback? onPreviewAlbum,
+  }) => _attach(
     () => _files.pickFiles(maxSize: _repository.maxFileSize),
     caption: caption,
+    onPreviewAlbum: onPreviewAlbum,
   );
 
   /// Предлагает выбрать папку на устройстве и отправляет её как единый пост
@@ -577,14 +591,38 @@ class FeedController extends ChangeNotifier {
   }) => _repository.downloadAttachment(attachment, onProgress: onProgress);
 
   /// Как [attachFile], но фото или видео выбираются в Галерее.
-  Future<bool> attachMedia({String caption = ''}) => _attach(
+  Future<bool> attachMedia({
+    String caption = '',
+    AlbumPreviewCallback? onPreviewAlbum,
+  }) => _attach(
     () => _media.pickMedia(maxSize: _repository.maxFileSize),
     caption: caption,
+    onPreviewAlbum: onPreviewAlbum,
   );
+
+  /// Открывает выбор дополнительных изображений для диалога предпросмотра.
+  Future<List<PickedFile>> pickAdditionalImages() async {
+    try {
+      final picked = _media.isAvailable
+          ? await _media.pickMedia(maxSize: _repository.maxFileSize)
+          : await _files.pickFiles(maxSize: _repository.maxFileSize);
+      return picked
+          .where(
+            (f) =>
+                !f.isTooLarge &&
+                f.size <= _repository.maxFileSize &&
+                _isPickedImage(f),
+          )
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
 
   Future<bool> _attach(
     Future<List<PickedFile>> Function() pick, {
     required String caption,
+    AlbumPreviewCallback? onPreviewAlbum,
   }) async {
     if (_sending) return false;
     final List<PickedFile> picked;
@@ -596,14 +634,22 @@ class FeedController extends ChangeNotifier {
       return false;
     }
     if (picked.isEmpty) return false;
-    return await _sendPickedFiles(picked, caption: caption) > 0;
+    return await _sendPickedFiles(
+          picked,
+          caption: caption,
+          onPreviewAlbum: onPreviewAlbum,
+        ) >
+        0;
   }
 
   /// Отправляет файлы, перетащенные в окно, по очереди.
   /// Если перетащена папка, она отправляется как отдельный пост-папка.
   /// Все файлы сразу появляются на доске со статусом передачи.
   /// Возвращает, сколько файлов отправлено; ошибки попадают в [error].
-  Future<int> sendDroppedFiles(List<XFile> files) async {
+  Future<int> sendDroppedFiles(
+    List<XFile> files, {
+    AlbumPreviewCallback? onPreviewAlbum,
+  }) async {
     if (files.isEmpty) return 0;
 
     // Если перетащена ровно одна папка
@@ -657,7 +703,7 @@ class FeedController extends ChangeNotifier {
         }
       }
       if (imageCount >= 2) {
-        return _sendPickedFiles(picked);
+        return _sendPickedFiles(picked, onPreviewAlbum: onPreviewAlbum);
       }
     }
 
@@ -803,13 +849,15 @@ class FeedController extends ChangeNotifier {
   Future<int> _sendPickedFiles(
     List<PickedFile> picked, {
     String caption = '',
+    AlbumPreviewCallback? onPreviewAlbum,
   }) async {
-    final trimmedCaption = caption.trim();
+    var trimmedCaption = caption.trim();
     var captionAssigned = false;
 
-    // Если выбрано 2 и более изображений подходящего размера — группируем их
-    // в альбомы по Post.maxAlbumSize (10) как в Telegram.
-    final validImages = <PickedFile>[];
+    // Если выбрано 2 и более изображений подходящего размера — показываем
+    // предпросмотр (если передан onPreviewAlbum) и группируем их в альбомы
+    // по Post.maxAlbumSize (10) как в Telegram.
+    var validImages = <PickedFile>[];
     final others = <PickedFile>[];
     for (final file in picked) {
       if (!file.isTooLarge &&
@@ -823,19 +871,34 @@ class FeedController extends ChangeNotifier {
 
     var sent = 0;
     if (validImages.length >= 2) {
-      for (var i = 0; i < validImages.length; i += Post.maxAlbumSize) {
-        final end = (i + Post.maxAlbumSize < validImages.length)
-            ? i + Post.maxAlbumSize
-            : validImages.length;
-        final chunk = validImages.sublist(i, end);
-        if (chunk.length >= 2) {
-          final albumCaption = !captionAssigned ? trimmedCaption : '';
-          captionAssigned = true;
-          final ok = await sendAlbum(chunk, caption: albumCaption);
-          if (ok) sent += chunk.length;
+      if (onPreviewAlbum != null) {
+        final preview = await onPreviewAlbum(validImages, trimmedCaption);
+        if (preview == null || preview.files.isEmpty) {
+          if (others.isEmpty) return 0;
+          validImages = const [];
         } else {
-          others.insertAll(0, chunk);
+          validImages = preview.files;
+          trimmedCaption = preview.caption.trim();
         }
+      }
+
+      if (validImages.length >= 2) {
+        for (var i = 0; i < validImages.length; i += Post.maxAlbumSize) {
+          final end = (i + Post.maxAlbumSize < validImages.length)
+              ? i + Post.maxAlbumSize
+              : validImages.length;
+          final chunk = validImages.sublist(i, end);
+          if (chunk.length >= 2) {
+            final albumCaption = !captionAssigned ? trimmedCaption : '';
+            captionAssigned = true;
+            final ok = await sendAlbum(chunk, caption: albumCaption);
+            if (ok) sent += chunk.length;
+          } else {
+            others.insertAll(0, chunk);
+          }
+        }
+      } else if (validImages.length == 1) {
+        others.insert(0, validImages.first);
       }
       if (others.isEmpty) return sent;
       picked = others;

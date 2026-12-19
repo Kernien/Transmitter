@@ -6,6 +6,7 @@ import '../../../app/l10n.dart';
 import '../../../app/widgets/horizontal_wheel_scroll.dart';
 import '../../vaults/vaults_controller.dart';
 import '../feed_controller.dart';
+import 'album_compose_dialog.dart';
 
 /// Поле ввода и кнопка отправки внизу ленты.
 class ComposeBar extends StatefulWidget {
@@ -233,9 +234,16 @@ class _ComposeBarState extends State<ComposeBar> {
 
   /// Текст из поля ввода становится подписью к файлу.
   Future<void> _attach() async {
+    final feed = context.read<FeedController>();
     _registerTagsFromText(_text.text);
-    final ok = await context.read<FeedController>().attachFile(
+    final ok = await feed.attachFile(
       caption: _text.text,
+      onPreviewAlbum: (images, caption) => showAlbumComposeDialog(
+        context,
+        feed: feed,
+        initialFiles: images,
+        initialCaption: caption,
+      ),
     );
     if (ok) _text.clear();
   }
@@ -249,9 +257,16 @@ class _ComposeBarState extends State<ComposeBar> {
   }
 
   Future<void> _attachMedia() async {
+    final feed = context.read<FeedController>();
     _registerTagsFromText(_text.text);
-    final ok = await context.read<FeedController>().attachMedia(
+    final ok = await feed.attachMedia(
       caption: _text.text,
+      onPreviewAlbum: (images, caption) => showAlbumComposeDialog(
+        context,
+        feed: feed,
+        initialFiles: images,
+        initialCaption: caption,
+      ),
     );
     if (ok) _text.clear();
   }

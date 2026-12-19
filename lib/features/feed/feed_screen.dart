@@ -36,6 +36,7 @@ import 'image_viewer_screen.dart';
 import 'media_player_screen.dart';
 import 'selection_exporter.dart';
 import 'text_viewer_screen.dart';
+import 'widgets/album_compose_dialog.dart';
 import 'widgets/compose_bar.dart';
 import 'widgets/folder_conflict_dialog.dart';
 import 'widgets/post_tile.dart';
@@ -649,7 +650,16 @@ class _FileDropZoneState extends State<_FileDropZone> {
         if (context.read<AppLockController?>()?.isLocked ?? false) return;
         final files = details.files.whereType<DropItemFile>().toList();
         if (files.isNotEmpty) {
-          context.read<FeedController>().sendDroppedFiles(files);
+          final feed = context.read<FeedController>();
+          feed.sendDroppedFiles(
+            files,
+            onPreviewAlbum: (images, caption) => showAlbumComposeDialog(
+              context,
+              feed: feed,
+              initialFiles: images,
+              initialCaption: caption,
+            ),
+          );
         }
       },
       child: Stack(
