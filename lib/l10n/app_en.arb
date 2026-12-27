@@ -362,6 +362,7 @@
   "themeOrks": "Orks",
   "themeNecrons": "Necrons",
   "themeAdeptusMechanicus": "Adeptus Mechanicus",
+  "themeBlackBook": "Black Book",
   "uiScaleTitle": "Interface size",
   "uiScaleDescription": "Scales text, icons, buttons, and panels on this device.",
   "uiScaleReset": "Reset",

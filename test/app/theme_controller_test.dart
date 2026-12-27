@@ -80,7 +80,7 @@ void main() {
       for (final t in AppTheme.values)
         if (t.palette != null) t,
     ];
-    expect(palettes, hasLength(18));
+    expect(palettes, hasLength(19));
     for (final t in palettes) {
       expect(t.brightness, Brightness.dark, reason: t.name);
       final scheme = t.data(Brightness.light).colorScheme;
@@ -91,7 +91,7 @@ void main() {
     // Фоны у всех тем разные.
     expect({
       for (final t in palettes) t.data(Brightness.dark).colorScheme.surface,
-    }, hasLength(18));
+    }, hasLength(19));
 
     final viceCity = AppTheme.viceCity.data(Brightness.light).colorScheme;
     expect(viceCity.primary, const Color(0xFFFF5C8D));
@@ -118,6 +118,10 @@ void main() {
       AppTheme.adeptusMechanicus.data(Brightness.light).colorScheme.primary,
       const Color(0xFFEA5B44),
     );
+    final blackBook = AppTheme.blackBook.data(Brightness.light).colorScheme;
+    expect(blackBook.primary, const Color(0xFFEBE8DE));
+    expect(blackBook.surface, const Color(0xFF181816));
+    expect(blackBook.secondary, const Color(0xFFD14B3F));
   });
 
   testWidgets('«Настройки» → «Оформление» → пресет', (tester) async {

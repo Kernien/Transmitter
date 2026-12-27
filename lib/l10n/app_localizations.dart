@@ -1730,6 +1730,12 @@ abstract class AppLocalizations {
   /// **'Adeptus Mechanicus'**
   String get themeAdeptusMechanicus;
 
+  /// No description provided for @themeBlackBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Black Book'**
+  String get themeBlackBook;
+
   /// No description provided for @uiScaleTitle.
   ///
   /// In en, this message translates to:

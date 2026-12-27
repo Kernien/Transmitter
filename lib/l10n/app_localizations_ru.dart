@@ -954,6 +954,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get themeAdeptusMechanicus => 'Adeptus Mechanicus';
 
   @override
+  String get themeBlackBook => 'Black Book';
+
+  @override
   String get uiScaleTitle => 'Размер интерфейса';
 
   @override

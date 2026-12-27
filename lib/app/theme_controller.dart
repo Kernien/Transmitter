@@ -37,7 +37,11 @@ enum AppTheme {
   spaceMarines(Color(0xFFE05263), Brightness.dark, _spaceMarines),
   orks(Color(0xFF7EC850), Brightness.dark, _orks),
   necrons(Color(0xFF39E682), Brightness.dark, _necrons),
-  adeptusMechanicus(Color(0xFFEA5B44), Brightness.dark, _adeptusMechanicus);
+  adeptusMechanicus(Color(0xFFEA5B44), Brightness.dark, _adeptusMechanicus),
+
+  /// «Чёрная книга» (Black Book): «страницы черны, буквы белы» — угольный
+  /// пергамент, меловые белые линии и киноварные печати.
+  blackBook(Color(0xFFEBE8DE), Brightness.dark, _blackBook);
 
   const AppTheme(this.seed, this.brightness, [this.palette]);
 
@@ -417,6 +421,23 @@ const _adeptusMechanicus = ThemePalette(
   comment: Color(0xFF7A665A),
   secondary: Color(0xFF5CC8FF),
   error: Color(0xFFFF7868),
+);
+
+// «Чёрная книга» (Black Book): угольно-чёрные страницы, меловые белые буквы
+// и редкий сургучно-алый акцент печатей.
+const _blackBook = ThemePalette(
+  backgrounds: [
+    Color(0xFF0B0B0A),
+    Color(0xFF121210),
+    Color(0xFF181816),
+    Color(0xFF22221F),
+    Color(0xFF2E2D29),
+  ],
+  text: Color(0xFFF4F1E8),
+  dimText: Color(0xFFB3AFA4),
+  comment: Color(0xFF6B6860),
+  secondary: Color(0xFFD14B3F),
+  error: Color(0xFFFF6B5E),
 );
 
 /// Выбор оформления. Хранится только на этом устройстве, как язык.

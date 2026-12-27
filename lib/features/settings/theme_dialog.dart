@@ -36,6 +36,7 @@ String themeName(AppLocalizations l, AppTheme theme) => switch (theme) {
   AppTheme.orks => _enThemeL10n.themeOrks,
   AppTheme.necrons => _enThemeL10n.themeNecrons,
   AppTheme.adeptusMechanicus => _enThemeL10n.themeAdeptusMechanicus,
+  AppTheme.blackBook => _enThemeL10n.themeBlackBook,
 };
 
 /// Выбор оформления: как в системе или один из пресетов (с образцом цвета).
